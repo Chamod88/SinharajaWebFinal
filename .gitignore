@@ -1,0 +1,44 @@
+# Root level ignores (apply to all folders)
+.DS_Store
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.log
+*.bak
+.vscode/
+.idea/
+
+# Admin folder (frontend) ignores
+/admin/node_modules/
+/admin/build/
+/admin/dist/
+/admin/.next/
+/admin/.cache/
+/admin/coverage/
+/admin/npm-debug.log*
+/admin/yarn-debug.log*
+/admin/yarn-error.log*
+
+# Server folder (backend) ignores
+/server/node_modules/
+/server/dist/
+/server/build/
+/server/coverage/
+/server/uploads/*
+!/server/uploads/.gitkeep
+/server/logs/
+/server/data/
+/server/npm-debug.log*
+/server/yarn-debug.log*
+/server/yarn-error.log*
+/server/.env
+
+# Both might have these
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/.env
+**/.env.local
