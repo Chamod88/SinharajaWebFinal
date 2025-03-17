@@ -14,7 +14,17 @@ export const createReservation = asyncHandler(async (req, res) => {
     lastName,
     email,
     phone,
-    // ... other destructured properties
+    idType,
+    idNumber,
+    address,
+    checkInDate,
+    checkOutDate,
+    adults,
+    children,
+    specialRequests,
+    packageId,
+    addOns,
+    advancePaymentDone
   } = req.body;
 
   // Validate check-in and check-out dates
@@ -28,7 +38,7 @@ export const createReservation = asyncHandler(async (req, res) => {
     });
   }
   
-  // Check availability
+  // Check availability (for a single villa setup)
   const { available, conflictingReservation } = await Reservation.checkAvailability(checkInDate, checkOutDate);
   
   if (!available) {
@@ -43,12 +53,34 @@ export const createReservation = asyncHandler(async (req, res) => {
     });
   }
   
+  // Calculate total amount on the backend
+  const totalAmount = calculateTotalAmount({
+    checkInDate,
+    checkOutDate,
+    packageId,
+    addOns
+  });
+  
   // Create the reservation
   const newReservation = await Reservation.create({
     firstName,
     lastName,
     email,
-    // ... other properties
+    phone,
+    idType,
+    idNumber,
+    address,
+    checkInDate,
+    checkOutDate,
+    adults,
+    children,
+    specialRequests,
+    packageId,
+    addOns,
+    status: advancePaymentDone ? 'confirmed' : 'pending',
+    advancePaymentDone,
+    totalAmount,
+    createdBy: req.user?.id || 'system'
   });
   
   res.status(201).json({

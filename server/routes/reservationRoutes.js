@@ -10,7 +10,7 @@ import {
 } from '../controllers/reservationController.js';
 import { protect, authorize } from '../middleware/auth.js';
 import validateRequest from '../middleware/validateRequest.js';
-import { createReservationSchema, updateReservationSchema } from '../validations/reservationSchema.js';
+import { createReservationSchema, updateReservationSchema } from '../validations';
 
 const router = express.Router();
 

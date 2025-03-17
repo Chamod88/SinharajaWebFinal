@@ -15,7 +15,7 @@ import errorHandler from './middleware/errorHandler.js';
 import logger from './middleware/logger.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
 import trimRequestBody from './middleware/trimRequestBody.js';
-import corsOptions from './middleware/corsOptions.js';
+import corsOptions from './middleware/coreOptions.js';
 
 // Load routes
 import reservationRoutes from './routes/reservationRoutes.js';
