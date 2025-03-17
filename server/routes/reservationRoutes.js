@@ -1,16 +1,19 @@
 // routes/reservationRoutes.js
-import express from 'express';
+import express from "express";
 import {
-  createReservation,
-  getReservations,
-  getReservation,
-  updateReservation,
-  deleteReservation,
-  cancelReservation
-} from '../controllers/reservationController.js';
-import { protect, authorize } from '../middleware/auth.js';
-import validateRequest from '../middleware/validateRequest.js';
-import { createReservationSchema, updateReservationSchema } from '../validations';
+    createReservation,
+    getReservations,
+    getReservation,
+    updateReservation,
+    deleteReservation,
+    cancelReservation,
+} from "../controllers/reservationController.js";
+import { protect, authorize } from "../middleware/auth.js";
+import validateRequest from "../middleware/validateRequest.js";
+import {
+    createReservationSchema,
+    updateReservationSchema,
+} from "../validations/reservationSchema.js";
 
 const router = express.Router();
 
@@ -19,19 +22,19 @@ router.use(protect);
 
 // Routes that don't need specific params
 router
-  .route('/')
-  .post(validateRequest(createReservationSchema), createReservation)
-  .get(getReservations);
+    .route("/")
+    .post(validateRequest(createReservationSchema), createReservation)
+    .get(getReservations);
 
 // Routes with ID parameter
 router
-  .route('/:id')
-  .get(getReservation)
-  .put(validateRequest(updateReservationSchema), updateReservation)
-  .patch(validateRequest(updateReservationSchema), updateReservation)
-  .delete(authorize('admin'), deleteReservation);
+    .route("/:id")
+    .get(getReservation)
+    .put(validateRequest(updateReservationSchema), updateReservation)
+    .patch(validateRequest(updateReservationSchema), updateReservation)
+    .delete(authorize("admin"), deleteReservation);
 
 // Cancel reservation route
-router.patch('/:id/cancel', cancelReservation);
+router.patch("/:id/cancel", cancelReservation);
 
 export default router;

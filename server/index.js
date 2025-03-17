@@ -4,11 +4,13 @@ import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import mongoose from 'mongoose';
 import bodyParser from 'body-parser';
 import cookieParser from 'cookie-parser';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+// Import the DB connection function
+import connectDB from './config/db.js';
 
 // Load middleware
 import errorHandler from './middleware/errorHandler.js';
@@ -45,14 +47,14 @@ app.use(trimRequestBody); // Trim string values in request body
 app.use(apiLimiter);
 
 // Base route
-app.get('/', (req, res) => {
-  res.json({
-    success: true,
-    message: 'Dome Villa Reservation API',
-    version: '1.0.0',
-    documentation: '/api-docs' // If you add swagger docs later
-  });
-});
+// app.get('/', (req, res) => {
+//   res.json({
+//     success: true,
+//     message: 'Dome Villa Reservation API',
+//     version: '1.0.0',
+//     documentation: '/api-docs' // If you add swagger docs later
+//   });
+// });
 
 // API routes
 app.use('/api/reservations', reservationRoutes);
@@ -78,25 +80,23 @@ app.use('*', (req, res) => {
   });
 });
 
-// Connect to the database
-mongoose
-  .connect(process.env.MONGO_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
-  .then(() => {
-    console.log('MongoDB connected successfully');
+// Connect to the database and start server
+const startServer = async () => {
+  try {
+    await connectDB(); // Connect to MongoDB
     
     // Start the server after successful DB connection
     const PORT = process.env.PORT || 5000;
     app.listen(PORT, () => {
       console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
     });
-  })
-  .catch((err) => {
-    console.error('MongoDB connection error:', err.message);
-    process.exit(1); // Exit with failure
-  });
+  } catch (error) {
+    console.error('Server failed to start:', error);
+  }
+};
+
+// Start the server
+startServer();
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (err) => {

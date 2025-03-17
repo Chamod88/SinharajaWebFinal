@@ -26,7 +26,7 @@ export const api = createApi({
         }),
         createReservation: build.mutation({
             query: (reservation) => ({
-                url: "reservations",
+                url: "api/reservations",
                 method: "POST",
                 body: reservation,
             }),

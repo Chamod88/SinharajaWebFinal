@@ -40,24 +40,46 @@ const ConfirmationStep = ({
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2">Dates</Typography>
+              <Typography variant="body2">Contact</Typography>
               <Typography variant="body1" fontWeight="bold">
-                {`${format(reservationData.checkInDate, 'MMM dd, yyyy')} to ${format(reservationData.checkOutDate, 'MMM dd, yyyy')}`}
+                {reservationData.email}
+              </Typography>
+              <Typography variant="body1">
+                {reservationData.phone}
+              </Typography>
+            </Grid>
+            
+            <Grid item xs={12}>
+              <Divider sx={{ my: 1 }} />
+            </Grid>
+            
+            <Grid item xs={12} sm={6}>
+              <Typography variant="body2">Check-in Date</Typography>
+              <Typography variant="body1" fontWeight="bold">
+                {format(reservationData.checkInDate, 'MMM dd, yyyy')}
+              </Typography>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <Typography variant="body2">Check-out Date</Typography>
+              <Typography variant="body1" fontWeight="bold">
+                {format(reservationData.checkOutDate, 'MMM dd, yyyy')}
               </Typography>
             </Grid>
             
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2">Room</Typography>
+              <Typography variant="body2">Guests</Typography>
               <Typography variant="body1" fontWeight="bold">
-                Dome Villa (Villa-01)
+                {reservationData.adults + reservationData.children} 
+                ({reservationData.adults} adults, {reservationData.children} children)
               </Typography>
             </Grid>
+            
             <Grid item xs={12} sm={6}>
               <Typography variant="body2">Package</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {reservationData.packageId ? 
                   packages.find(p => p.id === reservationData.packageId)?.name : 
-                  'None'}
+                  'Basic Package'}
               </Typography>
             </Grid>
             
@@ -72,18 +94,14 @@ const ConfirmationStep = ({
               </Grid>
             )}
             
-            <Grid item xs={12}>
-              <Divider sx={{ my: 1 }} />
-            </Grid>
-            
-            <Grid item xs={12}>
-              <FlexBetween>
-                <Typography variant="h6">Total Amount</Typography>
-                <Typography variant="h5" color="primary" fontWeight="bold">
-                  ${reservationData.totalAmount.toFixed(2)}
+            {reservationData.specialRequests && (
+              <Grid item xs={12}>
+                <Typography variant="body2">Special Requests</Typography>
+                <Typography variant="body1">
+                  {reservationData.specialRequests}
                 </Typography>
-              </FlexBetween>
-            </Grid>
+              </Grid>
+            )}
             
             <Grid item xs={12}>
               <Divider sx={{ my: 1 }} />
@@ -91,30 +109,31 @@ const ConfirmationStep = ({
             
             <Grid item xs={12}>
               <Typography variant="h6" gutterBottom>Payment Status</Typography>
-              <FlexBetween>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
                 <Button
                   variant={reservationData.advancePaymentDone ? "contained" : "outlined"}
-                  color="primary"
+                  color="success"
                   onClick={() => setReservationData(prev => ({
                     ...prev,
                     advancePaymentDone: true
                   }))}
-                  sx={{ mr: 2 }}
+                  sx={{ mr: 2, flex: 1 }}
                 >
                   Advance Payment Done
                 </Button>
                 
                 <Button
                   variant={!reservationData.advancePaymentDone ? "contained" : "outlined"}
-                  color="secondary"
+                  color="warning"
                   onClick={() => setReservationData(prev => ({
                     ...prev,
                     advancePaymentDone: false
                   }))}
+                  sx={{ flex: 1 }}
                 >
                   Payment Pending
                 </Button>
-              </FlexBetween>
+              </Box>
               
               <Box mt={2} p={2} bgcolor={theme.palette.background.default} borderRadius={1}>
                 <Typography variant="body2" fontWeight="medium">
@@ -131,6 +150,19 @@ const ConfirmationStep = ({
                     : "This reservation will be created with PENDING status. Status will change to CONFIRMED once payment is received."}
                 </Typography>
               </Box>
+            </Grid>
+            
+            <Grid item xs={12}>
+              <Divider sx={{ my: 1 }} />
+            </Grid>
+            
+            <Grid item xs={12}>
+              <Typography variant="body2" color="text.secondary">
+                * The total amount will be calculated by the system based on your selection of dates, package, and add-ons.
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                * Please review all the information before proceeding to create the reservation.
+              </Typography>
             </Grid>
           </Grid>
         </Paper>
