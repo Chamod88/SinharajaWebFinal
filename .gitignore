@@ -21,6 +21,30 @@
 /admin/yarn-debug.log*
 /admin/yarn-error.log*
 
+# Client folder (React) ignores
+/client/node_modules/
+/client/build/
+/client/dist/
+/client/.cache/
+/client/coverage/
+/client/.env
+/client/.env.local
+/client/.env.development.local
+/client/.env.test.local
+/client/.env.production.local
+/client/npm-debug.log*
+/client/yarn-debug.log*
+/client/yarn-error.log*
+/client/.eslintcache
+/client/.pnp/
+/client/.pnp.js
+/client/.yarn/cache
+/client/.yarn/unplugged
+/client/.yarn/build-state.yml
+/client/.yarn/install-state.gz
+/client/coverage/
+/client/storybook-static/
+
 # Server folder (backend) ignores
 /server/node_modules/
 /server/dist/
@@ -42,3 +66,13 @@
 **/coverage/
 **/.env
 **/.env.local
+
+# Testing
+**/coverage/
+**/.nyc_output
+
+# Miscellaneous
+**/*.tgz
+**/.changelog
+**/package-lock.json
+**/yarn.lock
