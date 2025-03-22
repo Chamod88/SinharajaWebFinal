@@ -39,7 +39,7 @@ const ReservationSchema = new Schema(
     idType: {
       type: String,
       enum: ['passport', 'drivingLicense', 'nationalId'],
-      default: 'passport'
+      default: 'nationalId'
     },
     idNumber: {
       type: String,
@@ -50,7 +50,75 @@ const ReservationSchema = new Schema(
       trim: true
     },
     
-    // ... rest of the schema remains the same
+    // Dates & Options
+    checkInDate: {
+      type: Date,
+      required: [true, 'Check-in date is required']
+    },
+    checkOutDate: {
+      type: Date,
+      required: [true, 'Check-out date is required']
+    },
+    adults: {
+      type: Number,
+      required: true,
+      min: 1,
+      default: 1
+    },
+    children: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    specialRequests: {
+      type: String,
+      trim: true
+    },
+    
+    // Packages & Add-ons
+    packageId: {
+      type: String,
+      default: 'basic'
+    },
+    addOns: [{
+      type: String
+    }],
+    
+    // Status & Payment
+    status: {
+      type: String,
+      enum: ['pending', 'confirmed', 'checkedIn', 'checkedOut', 'cancelled'],
+      default: 'pending'
+    },
+    advancePaymentDone: {
+      type: Boolean,
+      default: false
+    },
+    totalAmount: {
+      type: Number,
+      required: true
+    },
+    
+    // Cancellation details
+    cancellationDate: {
+      type: Date
+    },
+    cancellationFee: {
+      type: Number,
+      default: 0
+    },
+    cancellationReason: {
+      type: String
+    },
+    cancelledBy: {
+      type: String
+    },
+    
+    // System fields
+    createdBy: {
+      type: String,
+      default: 'system'
+    }
   },
   {
     timestamps: true,
@@ -66,6 +134,14 @@ ReservationSchema.pre('save', async function(next) {
     this.reservationNumber = await generateReservationNumber();
   }
   
+  next();
+});
+
+
+ReservationSchema.pre('validate', function(next) {
+  if (this.checkOutDate <= this.checkInDate) {
+    this.invalidate('checkOutDate', 'Check-out date must be after check-in date');
+  }
   next();
 });
 
@@ -89,7 +165,21 @@ ReservationSchema.statics.checkAvailability = async function(checkInDate, checkO
   const query = {
     status: { $nin: ['cancelled', 'checkedOut'] },
     $or: [
-      // ... query conditions remain the same
+      // Check-in date falls within existing reservation
+      {
+        checkInDate: { $lte: new Date(checkInDate) },
+        checkOutDate: { $gt: new Date(checkInDate) }
+      },
+      // Check-out date falls within existing reservation
+      {
+        checkInDate: { $lt: new Date(checkOutDate) },
+        checkOutDate: { $gte: new Date(checkOutDate) }
+      },
+      // The new reservation completely overlaps an existing one
+      {
+        checkInDate: { $gte: new Date(checkInDate) },
+        checkOutDate: { $lte: new Date(checkOutDate) }
+      }
     ]
   };
   

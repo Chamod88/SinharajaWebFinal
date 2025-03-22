@@ -1,7 +1,7 @@
 // controllers/reservationController.js
-import Reservation from '../models/Reservation.js';
-import asyncHandler from '../middleware/asyncHandler.js';
-import { calculateTotalAmount } from '../utils/calculateTotalAmount.js';
+import Reservation from "../models/Reservation.js";
+import asyncHandler from "../middleware/asyncHandler.js";
+import { calculateTotalAmount } from "../utils/calculateTotalAmount.js";
 
 /**
  * @desc    Create a new reservation
@@ -9,87 +9,90 @@ import { calculateTotalAmount } from '../utils/calculateTotalAmount.js';
  * @access  Private
  */
 export const createReservation = asyncHandler(async (req, res) => {
-  const {
-    firstName,
-    lastName,
-    email,
-    phone,
-    idType,
-    idNumber,
-    address,
-    checkInDate,
-    checkOutDate,
-    adults,
-    children,
-    specialRequests,
-    packageId,
-    addOns,
-    advancePaymentDone
-  } = req.body;
+    const {
+        firstName,
+        lastName,
+        email,
+        phone,
+        idType,
+        idNumber,
+        address,
+        checkInDate,
+        checkOutDate,
+        adults,
+        children,
+        specialRequests,
+        packageId,
+        addOns,
+        advancePaymentDone,
+    } = req.body;
 
-  // Validate check-in and check-out dates
-  const checkIn = new Date(checkInDate);
-  const checkOut = new Date(checkOutDate);
-  
-  if (checkIn >= checkOut) {
-    return res.status(400).json({
-      success: false,
-      message: 'Check-out date must be after check-in date'
+    console.log("Request body:", req.body);
+
+    // Validate check-in and check-out dates
+    const checkIn = new Date(checkInDate);
+    const checkOut = new Date(checkOutDate);
+
+    if (checkIn >= checkOut) {
+        return res.status(400).json({
+            success: false,
+            message: "Check-out date must be after check-in date",
+        });
+    }
+
+    // Check availability (for a single villa setup)
+    const { available, conflictingReservation } =
+        await Reservation.checkAvailability(checkInDate, checkOutDate);
+
+    if (!available) {
+        return res.status(400).json({
+            success: false,
+            message: "The villa is already reserved for these dates",
+            reservation: {
+                reservationNumber: conflictingReservation.reservationNumber,
+                checkInDate: conflictingReservation.checkInDate,
+                checkOutDate: conflictingReservation.checkOutDate,
+            },
+        });
+    }
+
+    // Calculate total amount on the backend
+    const totalAmount = calculateTotalAmount({
+        checkInDate,
+        checkOutDate,
+        packageId,
+        addOns,
     });
-  }
-  
-  // Check availability (for a single villa setup)
-  const { available, conflictingReservation } = await Reservation.checkAvailability(checkInDate, checkOutDate);
-  
-  if (!available) {
-    return res.status(400).json({
-      success: false,
-      message: 'The villa is already reserved for these dates',
-      reservation: {
-        reservationNumber: conflictingReservation.reservationNumber,
-        checkInDate: conflictingReservation.checkInDate,
-        checkOutDate: conflictingReservation.checkOutDate
-      }
+
+    // Create the reservation
+    const newReservation = await Reservation.create({
+        firstName,
+        lastName,
+        email,
+        phone,
+        idType,
+        idNumber,
+        address,
+        roomType: "dome",
+        roomNumber: "villa-01",
+        checkInDate,
+        checkOutDate,
+        adults,
+        children,
+        specialRequests,
+        packageId: packageId || "basic",
+        addOns: addOns || [],
+        status: advancePaymentDone ? "confirmed" : "pending",
+        advancePaymentDone,
+        totalAmount,
+        createdBy: req.user?.id || "system",
     });
-  }
-  
-  // Calculate total amount on the backend
-  const totalAmount = calculateTotalAmount({
-    checkInDate,
-    checkOutDate,
-    packageId,
-    addOns
-  });
-  
-  // Create the reservation
-  const newReservation = await Reservation.create({
-    firstName,
-    lastName,
-    email,
-    phone,
-    idType,
-    idNumber,
-    address,
-    roomType: 'dome',
-    roomNumber: 'villa-01',
-    checkInDate,
-    checkOutDate,
-    adults,
-    children,
-    specialRequests,
-    packageId: packageId || 'basic',
-    addOns: addOns || [],
-    status: advancePaymentDone ? 'confirmed' : 'pending',
-    advancePaymentDone,
-    totalAmount,
-    createdBy: req.user?.id || 'system'
-  });
-  
-  res.status(201).json({
-    success: true,
-    message: 'Reservation created successfully',
-    data: newReservation
-  });
+
+    res.status(201).json({
+        success: true,
+        message: "Reservation created successfully",
+        data: newReservation,
+    });
 });
 
 /**
@@ -100,13 +103,13 @@ export const createReservation = asyncHandler(async (req, res) => {
 export const getReservations = asyncHandler(async (req, res) => {
   // Extract query parameters
   const { 
-    page = 1, 
-    pageSize = 20, 
-    sort, 
-    search,
-    status,
-    startDate,
-    endDate 
+    page = 0,  // For MUI Tables, page index starts from 0 
+    pageSize = 10, 
+    sort = '{"createdAt":-1}', 
+    search = '',
+    status = '',
+    startDate = '',
+    endDate = ''
   } = req.query;
   
   // Build query
@@ -124,18 +127,19 @@ export const getReservations = asyncHandler(async (req, res) => {
     if (endDate) query.checkInDate.$lte = new Date(endDate);
   }
   
-  // Search by name, email, or reservation number
+  // Search by name, email, phone, or reservation number
   if (search) {
     query.$or = [
       { firstName: { $regex: search, $options: 'i' } },
       { lastName: { $regex: search, $options: 'i' } },
       { email: { $regex: search, $options: 'i' } },
+      { phone: { $regex: search, $options: 'i' } },
       { reservationNumber: { $regex: search, $options: 'i' } }
     ];
   }
   
   // Calculate pagination parameters
-  const skip = (parseInt(page) - 1) * parseInt(pageSize);
+  const skip = parseInt(page) * parseInt(pageSize);
   
   // Determine sort order
   let sortOptions = { createdAt: -1 }; // Default sort
@@ -147,34 +151,44 @@ export const getReservations = asyncHandler(async (req, res) => {
     }
   }
   
-  // Execute query with pagination
-  const reservations = await Reservation.find(query)
-    .sort(sortOptions)
-    .skip(skip)
-    .limit(parseInt(pageSize));
-  
-  // Get total count for pagination info
-  const total = await Reservation.countDocuments(query);
-  
-  res.status(200).json({
-    success: true,
-    count: reservations.length,
-    total,
-    pagination: {
-      page: parseInt(page),
-      pageSize: parseInt(pageSize),
-      pageCount: Math.ceil(total / parseInt(pageSize))
-    },
-    data: reservations
-  });
+  try {
+    // Execute query with pagination
+    const reservations = await Reservation.find(query)
+      .sort(sortOptions)
+      .skip(skip)
+      .limit(parseInt(pageSize));
+    
+    // Get total count for pagination info
+    const total = await Reservation.countDocuments(query);
+    
+    res.status(200).json({
+      success: true,
+      count: reservations.length,
+      total,
+      pagination: {
+        page: parseInt(page),
+        pageSize: parseInt(pageSize),
+        pageCount: Math.ceil(total / parseInt(pageSize))
+      },
+      data: reservations
+    });
+  } catch (error) {
+    console.error('Error fetching reservations:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching reservations',
+      error: error.message
+    });
+  }
 });
 
+
 /**
- * @desc    Get single reservation by ID
- * @route   GET /api/reservations/:id
- * @access  Private
+ * @desc    Delete reservation
+ * @route   DELETE /api/reservations/:id
+ * @access  Private/Admin
  */
-export const getReservation = asyncHandler(async (req, res) => {
+export const deleteReservation = asyncHandler(async (req, res) => {
   const reservation = await Reservation.findById(req.params.id);
   
   if (!reservation) {
@@ -184,15 +198,26 @@ export const getReservation = asyncHandler(async (req, res) => {
     });
   }
   
+  // Check if reservation is in a state that allows deletion
+  if (reservation.status === 'checkedIn') {
+    return res.status(400).json({
+      success: false,
+      message: 'Cannot delete a reservation that is currently checked in'
+    });
+  }
+  
+  await reservation.deleteOne();
+  
   res.status(200).json({
     success: true,
-    data: reservation
+    message: 'Reservation deleted successfully',
+    data: {}
   });
 });
 
 /**
- * @desc    Update reservation
- * @route   PUT /api/reservations/:id
+ * @desc    Update reservation status
+ * @route   PATCH /api/reservations/:id
  * @access  Private
  */
 export const updateReservation = asyncHandler(async (req, res) => {
@@ -203,6 +228,30 @@ export const updateReservation = asyncHandler(async (req, res) => {
       success: false,
       message: 'Reservation not found'
     });
+  }
+  
+  // If only updating status, validate the status transition
+  if (req.body.status && Object.keys(req.body).length === 1) {
+    const currentStatus = reservation.status;
+    const newStatus = req.body.status;
+    
+    // Validate status transitions
+    const invalidTransitions = {
+      'cancelled': ['checkedIn', 'checkedOut'],
+      'checkedOut': ['pending', 'confirmed', 'checkedIn', 'cancelled']
+    };
+    
+    if (invalidTransitions[currentStatus]?.includes(newStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot change status from ${currentStatus} to ${newStatus}`
+      });
+    }
+    
+    // If transition from another status to confirmed, set advancePaymentDone to true
+    if (newStatus === 'confirmed' && currentStatus !== 'confirmed') {
+      req.body.advancePaymentDone = true;
+    }
   }
   
   // If dates are being updated, check for conflicting reservations
@@ -225,7 +274,7 @@ export const updateReservation = asyncHandler(async (req, res) => {
     const { available, conflictingReservation } = await Reservation.checkAvailability(
       checkInDate, 
       checkOutDate, 
-      req.params.id
+      req.params.id // Exclude current reservation from check
     );
     
     if (!available) {
@@ -251,11 +300,6 @@ export const updateReservation = asyncHandler(async (req, res) => {
     });
   }
   
-  // Update status based on payment status
-  if (req.body.advancePaymentDone !== undefined && req.body.advancePaymentDone === true) {
-    req.body.status = 'confirmed';
-  }
-  
   // Update the reservation
   reservation = await Reservation.findByIdAndUpdate(
     req.params.id,
@@ -273,29 +317,6 @@ export const updateReservation = asyncHandler(async (req, res) => {
   });
 });
 
-/**
- * @desc    Delete reservation
- * @route   DELETE /api/reservations/:id
- * @access  Private
- */
-export const deleteReservation = asyncHandler(async (req, res) => {
-  const reservation = await Reservation.findById(req.params.id);
-  
-  if (!reservation) {
-    return res.status(404).json({
-      success: false,
-      message: 'Reservation not found'
-    });
-  }
-  
-  await reservation.deleteOne();
-  
-  res.status(200).json({
-    success: true,
-    message: 'Reservation deleted successfully',
-    data: {}
-  });
-});
 
 /**
  * @desc    Cancel reservation
@@ -303,30 +324,129 @@ export const deleteReservation = asyncHandler(async (req, res) => {
  * @access  Private
  */
 export const cancelReservation = asyncHandler(async (req, res) => {
-  const reservation = await Reservation.findById(req.params.id);
-  
-  if (!reservation) {
-    return res.status(404).json({
+  try {
+    const reservation = await Reservation.findById(req.params.id);
+    
+    if (!reservation) {
+      return res.status(404).json({
+        success: false,
+        message: 'Reservation not found'
+      });
+    }
+    
+    // Check if reservation can be cancelled
+    if (['checkedOut', 'cancelled'].includes(reservation.status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Reservation cannot be cancelled when in ${reservation.status} status`
+      });
+    }
+    
+    // Get current date to determine cancellation period
+    const currentDate = new Date();
+    const checkInDate = new Date(reservation.checkInDate);
+    const daysDifference = Math.ceil((checkInDate - currentDate) / (1000 * 60 * 60 * 24));
+    
+    // Apply cancellation policy if needed
+    // This is a simplified example - implement your specific cancellation policy here
+    let cancellationFee = 0;
+    if (daysDifference <= 1) {
+      // Less than 24 hours before check-in: 100% fee
+      cancellationFee = reservation.totalAmount;
+    } else if (daysDifference <= 3) {
+      // 1-3 days before check-in: 50% fee
+      cancellationFee = reservation.totalAmount * 0.5;
+    } else if (daysDifference <= 7) {
+      // 3-7 days before check-in: 25% fee
+      cancellationFee = reservation.totalAmount * 0.25;
+    }
+    
+    // Update reservation status to cancelled
+    reservation.status = 'cancelled';
+    reservation.cancellationDate = currentDate;
+    reservation.cancellationFee = cancellationFee;
+    reservation.cancellationReason = req.body.reason || 'No reason provided';
+    reservation.cancelledBy = req.user?.id || 'system';
+    
+    await reservation.save();
+    
+    res.status(200).json({
+      success: true,
+      message: 'Reservation cancelled successfully',
+      data: {
+        reservation,
+        cancellationDetails: {
+          cancellationDate: currentDate,
+          cancellationFee,
+          daysBeforeCheckIn: daysDifference
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error cancelling reservation:', error);
+    
+    // Handle CastError for invalid ObjectId
+    if (error.name === 'CastError') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid reservation ID format'
+      });
+    }
+    
+    res.status(500).json({
       success: false,
-      message: 'Reservation not found'
+      message: 'Error cancelling reservation',
+      error: error.message
     });
   }
-  
-  // Check if reservation can be cancelled
-  if (['checkedIn', 'checkedOut', 'cancelled'].includes(reservation.status)) {
-    return res.status(400).json({
+});
+
+/**
+ * @desc    Get single reservation by ID
+ * @route   GET /api/reservations/:id
+ * @access  Private
+ */
+export const getReservation = asyncHandler(async (req, res) => {
+  try {
+    const reservation = await Reservation.findById(req.params.id);
+    
+    if (!reservation) {
+      return res.status(404).json({
+        success: false,
+        message: 'Reservation not found'
+      });
+    }
+    
+    // Calculate additional details if needed
+    const checkIn = new Date(reservation.checkInDate);
+    const checkOut = new Date(reservation.checkOutDate);
+    const nights = Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24));
+    
+    // Create response object with calculated fields
+    const reservationResponse = {
+      ...reservation.toObject(),
+      nights
+    };
+    
+    res.status(200).json({
+      success: true,
+      data: reservationResponse
+    });
+  } catch (error) {
+    console.error('Error fetching reservation:', error);
+    
+    // Handle CastError for invalid ObjectId
+    if (error.name === 'CastError') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid reservation ID format'
+      });
+    }
+    
+    res.status(500).json({
       success: false,
-      message: `Reservation cannot be cancelled when in ${reservation.status} status`
+      message: 'Error fetching reservation',
+      error: error.message
     });
   }
-  
-  // Update status to cancelled
-  reservation.status = 'cancelled';
-  await reservation.save();
-  
-  res.status(200).json({
-    success: true,
-    message: 'Reservation cancelled successfully',
-    data: reservation
-  });
 });
