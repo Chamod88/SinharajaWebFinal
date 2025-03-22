@@ -13,10 +13,10 @@ export const api = createApi({
         
         // Reservation endpoints
         getReservations: build.query({
-            query: ({ page, pageSize, sort, search }) => ({
-                url: "reservations",
+            query: ({ page, pageSize, sort, search, status }) => ({
+                url: "api/reservations", 
                 method: "GET",
-                params: { page, pageSize, sort, search },
+                params: { page, pageSize, sort, search, status },
             }),
             providesTags: ["Reservations"],
         }),
