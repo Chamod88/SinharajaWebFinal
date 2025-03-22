@@ -17,7 +17,7 @@ const generateReservationNumber = async () => {
   });
   
   // Generate reservation number: DOME-YYYYMMDD-XXX (where XXX is a sequential number)
-  return `DOME-${dateStr}-${String(count + 1).padStart(3, '0')}`;
+  return `${dateStr}-${String(count + 1).padStart(3, '0')}`;
 };
 
 export default generateReservationNumber;
