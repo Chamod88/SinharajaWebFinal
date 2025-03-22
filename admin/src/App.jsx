@@ -10,6 +10,7 @@ import Layout from "@/scenes/layout";
 import NewReservation from "@/scenes/reservations/NewReservation";
 import AllReservations from "./scenes/reservations/AllReservations";
 import ReservationDetails from "./scenes/reservations/ReservationDetails";
+import AdminAvailabilityCalendar from "./scenes/Availablity/AvailablityCalender";
 
 function App() {
     const mode = useSelector((state) => state.global.mode);
@@ -33,6 +34,8 @@ function App() {
                             {/* New routes for reservation details and edit */}
                             <Route path="/reservations/:id" element={<ReservationDetails />} />
                             <Route path="/edit-reservation/:id" element={<NewReservation />} />
+
+                            <Route path="/availablity" element={<AdminAvailabilityCalendar />}/>
                         </Route>
                     </Routes>
                 </ThemeProvider>

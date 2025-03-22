@@ -1,22 +1,46 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 export const api = createApi({
     baseQuery: fetchBaseQuery({ baseUrl: import.meta.env.VITE_APP_BASE_URL }),
     reducerPath: "adminApi",
-    tagTypes: ["User", "Reservations", "Rooms", "Packages", "AddOns", "Invoices", "Gallery"],
+    tagTypes: [
+        "User",
+        "Reservations",
+        "Rooms",
+        "Packages",
+        "AddOns",
+        "Invoices",
+        "Gallery",
+    ],
     endpoints: (build) => ({
         // User endpoints
         getUser: build.query({
             query: (id) => `general/user/${id}`,
             providesTags: ["User"],
         }),
-        
+
         // Reservation endpoints
         getReservations: build.query({
-            query: ({ page, pageSize, sort, search, status, startDate, endDate }) => ({
+            query: ({
+                page,
+                pageSize,
+                sort,
+                search,
+                status,
+                startDate,
+                endDate,
+            }) => ({
                 url: "api/reservations",
                 method: "GET",
-                params: { page, pageSize, sort, search, status, startDate, endDate },
+                params: {
+                    page,
+                    pageSize,
+                    sort,
+                    search,
+                    status,
+                    startDate,
+                    endDate,
+                },
             }),
             providesTags: ["Reservations"],
         }),
@@ -55,41 +79,60 @@ export const api = createApi({
             }),
             invalidatesTags: ["Reservations"],
         }),
-        
-        // Room endpoints
-        getRooms: build.query({
-            query: ({ page, pageSize, sort, search }) => ({
-                url: "api/rooms",
-                method: "GET",
-                params: { page, pageSize, sort, search },
+
+        // Availability endpoints
+        checkAvailability: build.mutation({
+            query: (availabilityParams) => ({
+                url: "api/availability/check",
+                method: "POST",
+                body: availabilityParams,
             }),
-            providesTags: ["Rooms"],
         }),
-        getRoom: build.query({
-            query: (id) => `api/rooms/${id}`,
-            providesTags: ["Rooms"],
-        }),
-        getAvailableRooms: build.query({
-            query: ({ startDate, endDate, roomType }) => ({
-                url: "api/rooms/available",
+        getAvailabilityCalendar: build.query({
+            query: ({ startDate, endDate }) => ({
+                url: "api/availability/calendar",
                 method: "GET",
-                params: { startDate, endDate, roomType },
+                params: { startDate, endDate },
             }),
-            providesTags: ["Rooms"],
+            providesTags: ["Availability"],
         }),
-        
+        getAvailabilityForPeriod: build.query({
+            query: ({ startDate, endDate }) => ({
+                url: "api/availability/period",
+                method: "GET",
+                params: { startDate, endDate },
+            }),
+            providesTags: ["Availability"],
+        }),
+        blockDates: build.mutation({
+            query: (blockParams) => ({
+                url: "api/availability/block",
+                method: "POST",
+                body: blockParams,
+            }),
+            invalidatesTags: ["Availability"],
+        }),
+        unblockDates: build.mutation({
+            query: (unblockParams) => ({
+                url: "api/availability/unblock",
+                method: "POST",
+                body: unblockParams,
+            }),
+            invalidatesTags: ["Availability"],
+        }),
+
         // Package endpoints
         getPackages: build.query({
             query: () => "api/packages",
             providesTags: ["Packages"],
         }),
-        
+
         // AddOn endpoints
         getAddOns: build.query({
             query: () => "api/addons",
             providesTags: ["AddOns"],
         }),
-        
+
         // Invoice endpoints
         getInvoices: build.query({
             query: ({ page, pageSize, sort, search }) => ({
@@ -111,7 +154,7 @@ export const api = createApi({
             }),
             invalidatesTags: ["Invoices"],
         }),
-        
+
         // Gallery endpoints
         getGalleryImages: build.query({
             query: ({ category }) => ({
@@ -132,7 +175,7 @@ export const api = createApi({
     }),
 });
 
-export const { 
+export const {
     useGetUserQuery,
     useGetReservationsQuery,
     useGetReservationQuery,
@@ -140,9 +183,11 @@ export const {
     useUpdateReservationMutation,
     useDeleteReservationMutation,
     useCancelReservationMutation,
-    useGetRoomsQuery,
-    useGetRoomQuery,
-    useGetAvailableRoomsQuery,
+    useCheckAvailabilityMutation,
+    useGetAvailabilityCalendarQuery,
+    useGetAvailabilityForPeriodQuery,
+    useBlockDatesMutation,
+    useUnblockDatesMutation,
     useGetPackagesQuery,
     useGetAddOnsQuery,
     useGetInvoicesQuery,

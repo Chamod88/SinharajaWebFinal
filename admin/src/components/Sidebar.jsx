@@ -63,7 +63,7 @@ const navSections = [
             {
                 text: "Availability",
                 icon: <EventAvailableOutlined />,
-                path: "availability",
+                path: "availablity",
             },
         ],
     },
