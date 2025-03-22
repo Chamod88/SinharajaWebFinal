@@ -1,5 +1,10 @@
+/* eslint-disable no-unused-vars */
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, { useState, useCallback } from "react";
+/* eslint-disable no-unused-vars */
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable no-unused-vars */
+/* eslint-disable react-hooks/exhaustive-deps */
+import React, { useState, useCallback, useEffect } from "react";
 import {
     Box,
     Button,
@@ -10,6 +15,7 @@ import {
     useTheme,
     Zoom,
     Tooltip,
+    Typography,
 } from "@mui/material";
 import { addDays } from "date-fns";
 import {
@@ -17,9 +23,15 @@ import {
     NavigateBefore,
     Restore,
     Save,
+    ArrowBack,
 } from "@mui/icons-material";
+import { useNavigate, useParams } from "react-router-dom";
 import Header from "@/components/Header";
-import { useCreateReservationMutation } from "@/state/api";
+import { 
+    useCreateReservationMutation, 
+    useUpdateReservationMutation,
+    useGetReservationQuery 
+} from "@/state/api";
 import GuestInformationStep from "@/components/reservation/GuestInformationStep";
 import DatesOptionsStep from "@/components/reservation/DateOptionsStep";
 import PackagesAddOnsStep from "@/components/reservation/PackageAddOnsStep";
@@ -36,8 +48,21 @@ const steps = [
 
 const NewReservation = () => {
     const theme = useTheme();
+    const navigate = useNavigate();
+    const { id } = useParams(); // Get ID from URL if present (for editing)
+    const isEditMode = Boolean(id);
+    
     const [activeStep, setActiveStep] = useState(0);
-    const [createReservation, { isLoading }] = useCreateReservationMutation();
+    const [createReservation, { isLoading: isCreating }] = useCreateReservationMutation();
+    const [updateReservation, { isLoading: isUpdating }] = useUpdateReservationMutation();
+    
+    // Fetch reservation data if in edit mode
+    const { 
+        data: existingReservation, 
+        isLoading: isFetching, 
+        isError 
+    } = useGetReservationQuery(id, { skip: !isEditMode });
+    
     const [notification, setNotification] = useState({
         open: false,
         message: "",
@@ -62,7 +87,7 @@ const NewReservation = () => {
         specialRequests: "",
 
         // Packages & Add-ons
-        packageId: "",
+        packageId: "basic",
         addOns: [],
 
         // Payment status
@@ -70,6 +95,45 @@ const NewReservation = () => {
     };
 
     const [reservationData, setReservationData] = useState(initialFormState);
+
+    // Populate form with existing data when in edit mode
+    useEffect(() => {
+        if (isEditMode && existingReservation && existingReservation.data) {
+            const res = existingReservation.data;
+            
+            // Convert string dates to Date objects
+            const checkInDate = new Date(res.checkInDate);
+            const checkOutDate = new Date(res.checkOutDate);
+            
+            setReservationData({
+                // Guest Information
+                firstName: res.firstName,
+                lastName: res.lastName,
+                email: res.email,
+                phone: res.phone,
+                idType: res.idType || "passport",
+                idNumber: res.idNumber || "",
+                address: res.address || "",
+
+                // Dates & Options
+                checkInDate,
+                checkOutDate,
+                adults: res.adults,
+                children: res.children || 0,
+                specialRequests: res.specialRequests || "",
+
+                // Packages & Add-ons
+                packageId: res.packageId || "basic",
+                addOns: res.addOns || [],
+
+                // Payment status
+                advancePaymentDone: res.advancePaymentDone || false,
+                
+                // Keep original status for edit mode
+                status: res.status,
+            });
+        }
+    }, [isEditMode, existingReservation]);
 
     // Sample data (would come from API in real implementation)
     const packages = [
@@ -176,24 +240,40 @@ const NewReservation = () => {
 
     const handleSubmit = async () => {
         try {
-            // Submit reservation data to backend
-            // The backend will handle all calculations and validations
-            const response = await createReservation(reservationData).unwrap();
+            if (isEditMode) {
+                // Update existing reservation
+                const response = await updateReservation({
+                    id, // Add the ID for the update endpoint
+                    ...reservationData
+                }).unwrap();
 
-            setNotification({
-                open: true,
-                message: "Reservation created successfully!",
-                severity: "success",
-            });
+                setNotification({
+                    open: true,
+                    message: "Reservation updated successfully!",
+                    severity: "success",
+                });
+                
+                // Navigate back to reservation details
+                setTimeout(() => navigate(`/reservations/${id}`), 1500);
+            } else {
+                // Create new reservation
+                const response = await createReservation(reservationData).unwrap();
 
-            // Reset form after successful submission
-            setReservationData(initialFormState);
-            setActiveStep(0);
+                setNotification({
+                    open: true,
+                    message: "Reservation created successfully!",
+                    severity: "success",
+                });
+
+                // Reset form after successful submission
+                setReservationData(initialFormState);
+                setActiveStep(0);
+            }
         } catch (error) {
-            console.error("Reservation creation error:", error);
+            console.error("Reservation operation error:", error);
             setNotification({
                 open: true,
-                message: error.data?.message || "Failed to create reservation",
+                message: error.data?.message || `Failed to ${isEditMode ? 'update' : 'create'} reservation`,
                 severity: "error",
             });
         }
@@ -265,21 +345,75 @@ const NewReservation = () => {
                         setReservationData={setReservationData}
                         packages={packages}
                         addOns={addOns}
+                        isEditMode={isEditMode}
                     />
                 );
             default:
                 return "Unknown step";
         }
     };
+    
+    // Show loading state while fetching reservation data in edit mode
+    if (isEditMode && isFetching) {
+        return (
+            <Box m="1.5rem 2.5rem">
+                <Header
+                    title="Edit Reservation"
+                    subtitle="Loading reservation details..."
+                />
+                <Box display="flex" justifyContent="center" my={5}>
+                    <CircularProgress />
+                </Box>
+            </Box>
+        );
+    }
+    
+    // Show error message if reservation not found in edit mode
+    if (isEditMode && isError) {
+        return (
+            <Box m="1.5rem 2.5rem">
+                <Header
+                    title="Edit Reservation"
+                    subtitle="Error loading reservation"
+                />
+                <Paper sx={{ p: 3, textAlign: 'center', mt: 3 }}>
+                    <Typography variant="h6" color="error" gutterBottom>
+                        Reservation not found or has been deleted
+                    </Typography>
+                    <Button
+                        variant="contained"
+                        startIcon={<ArrowBack />}
+                        onClick={() => navigate("/all-reservations")}
+                        sx={{ mt: 2 }}
+                    >
+                        Back to Reservations
+                    </Button>
+                </Paper>
+            </Box>
+        );
+    }
 
     return (
         <Box m="1.5rem 2.5rem">
             <FlexBetween mb={2}>
                 <Header
-                    title="Create New Reservation"
-                    subtitle="Book a new stay for your guests"
+                    title={isEditMode ? "Edit Reservation" : "Create New Reservation"}
+                    subtitle={isEditMode 
+                        ? `Editing reservation #${existingReservation?.data?.reservationNumber}`
+                        : "Book a new stay for your guests"
+                    }
                 />
                 <Box>
+                    {isEditMode && (
+                        <Button
+                            variant="outlined"
+                            startIcon={<ArrowBack />}
+                            onClick={() => navigate(`/reservations/${id}`)}
+                            sx={{ mr: 1 }}
+                        >
+                            Cancel
+                        </Button>
+                    )}
                     <Tooltip
                         title="Clear Form"
                         placement="top"
@@ -341,9 +475,9 @@ const NewReservation = () => {
                     variant="contained"
                     color="secondary"
                     onClick={handleNext}
-                    disabled={!isStepValid() || isLoading}
+                    disabled={!isStepValid() || isCreating || isUpdating}
                     endIcon={
-                        isLoading ? (
+                        isCreating || isUpdating ? (
                             <CircularProgress size={20} color="inherit" />
                         ) : activeStep === steps.length - 1 ? (
                             <Save />
@@ -360,7 +494,7 @@ const NewReservation = () => {
                     }}
                 >
                     {activeStep === steps.length - 1
-                        ? "Create Reservation"
+                        ? isEditMode ? "Update Reservation" : "Create Reservation"
                         : "Next"}
                 </Button>
             </Box>

@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 import React, { useState } from "react";
 import {
   Box,
@@ -24,7 +25,17 @@ import {
   useTheme,
   Tooltip,
   Divider,
+  Alert,
+  Snackbar,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Grid,
 } from "@mui/material";
+import { DesktopDatePicker, LocalizationProvider } from "@mui/x-date-pickers";
+import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import {
   Search,
   Edit,
@@ -36,11 +47,18 @@ import {
   Visibility,
   CheckCircle,
   Cancel,
+  DateRange,
+  Close,
 } from "@mui/icons-material";
 import { format } from "date-fns";
 import Header from "@/components/Header";
 import FlexBetween from "@/components/FlexBetween";
-import { useGetReservationsQuery, useDeleteReservationMutation, useUpdateReservationMutation } from "@/state/api";
+import { 
+  useGetReservationsQuery, 
+  useDeleteReservationMutation, 
+  useUpdateReservationMutation,
+  useCancelReservationMutation 
+} from "@/state/api";
 import { useNavigate } from "react-router-dom";
 
 const AllReservations = () => {
@@ -56,22 +74,40 @@ const AllReservations = () => {
   const [status, setStatus] = useState("");
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortDirection, setSortDirection] = useState("desc");
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
+  const [showFilterDrawer, setShowFilterDrawer] = useState(false);
+  
+  // Dialog states
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  
+  // Snackbar notification state
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "success"
+  });
   
   // Menu state
   const [anchorEl, setAnchorEl] = useState(null);
   const [selectedReservation, setSelectedReservation] = useState(null);
 
   // API hooks
-  const { data, isLoading } = useGetReservationsQuery({ 
+  const { data, isLoading, refetch } = useGetReservationsQuery({ 
     page,
     pageSize,
     search,
     status,
+    startDate: startDate ? format(startDate, 'yyyy-MM-dd') : '',
+    endDate: endDate ? format(endDate, 'yyyy-MM-dd') : '',
     sort: JSON.stringify({ [sortBy]: sortDirection === "asc" ? 1 : -1 })
   });
   
   const [deleteReservation, { isLoading: isDeleting }] = useDeleteReservationMutation();
   const [updateReservation, { isLoading: isUpdating }] = useUpdateReservationMutation();
+  const [cancelReservation, { isLoading: isCancelling }] = useCancelReservationMutation();
 
   // Tab labels and corresponding status filters
   const tabs = [
@@ -113,6 +149,23 @@ const AllReservations = () => {
     setPage(0);
   };
 
+  // Handle filter actions
+  const handleFilterToggle = () => {
+    setShowFilterDrawer(!showFilterDrawer);
+  };
+
+  const handleClearFilters = () => {
+    setStartDate(null);
+    setEndDate(null);
+    refetch();
+  };
+
+  const handleApplyFilters = () => {
+    setPage(0); // Reset to first page
+    refetch();
+    setShowFilterDrawer(false);
+  };
+
   // Handle action menu open
   const handleMenuOpen = (event, reservation) => {
     setAnchorEl(event.currentTarget);
@@ -142,18 +195,72 @@ const AllReservations = () => {
     handleMenuClose();
   };
 
+  // Handle delete reservation dialog
+  const handleDeleteDialogOpen = () => {
+    setDeleteDialogOpen(true);
+    handleMenuClose();
+  };
+
+  const handleDeleteDialogClose = () => {
+    setDeleteDialogOpen(false);
+  };
+
   // Handle delete reservation
   const handleDeleteReservation = async () => {
     if (selectedReservation) {
       try {
         await deleteReservation(selectedReservation._id).unwrap();
-        // Success message could be added here
+        setSnackbar({
+          open: true,
+          message: "Reservation deleted successfully",
+          severity: "success"
+        });
+        handleDeleteDialogClose();
       } catch (error) {
         console.error("Failed to delete reservation:", error);
-        // Error message could be added here
+        setSnackbar({
+          open: true,
+          message: error.data?.message || "Failed to delete reservation",
+          severity: "error"
+        });
       }
     }
+  };
+
+  // Handle cancel reservation dialog
+  const handleCancelDialogOpen = () => {
+    setCancelDialogOpen(true);
     handleMenuClose();
+  };
+
+  const handleCancelDialogClose = () => {
+    setCancelDialogOpen(false);
+    setCancelReason("");
+  };
+
+  // Handle cancel reservation
+  const handleCancelReservation = async () => {
+    if (selectedReservation) {
+      try {
+        await cancelReservation({
+          id: selectedReservation._id,
+          reason: cancelReason || "No reason provided"
+        }).unwrap();
+        setSnackbar({
+          open: true,
+          message: "Reservation cancelled successfully",
+          severity: "success"
+        });
+        handleCancelDialogClose();
+      } catch (error) {
+        console.error("Failed to cancel reservation:", error);
+        setSnackbar({
+          open: true,
+          message: error.data?.message || "Failed to cancel reservation",
+          severity: "error"
+        });
+      }
+    }
   };
 
   // Handle change status
@@ -164,13 +271,29 @@ const AllReservations = () => {
           id: selectedReservation._id,
           status: newStatus
         }).unwrap();
-        // Success message could be added here
+        setSnackbar({
+          open: true,
+          message: `Reservation marked as ${newStatus} successfully`,
+          severity: "success"
+        });
       } catch (error) {
         console.error("Failed to update reservation status:", error);
-        // Error message could be added here
+        setSnackbar({
+          open: true,
+          message: error.data?.message || "Failed to update reservation status",
+          severity: "error"
+        });
       }
     }
     handleMenuClose();
+  };
+
+  // Handle snackbar close
+  const handleSnackbarClose = (event, reason) => {
+    if (reason === 'clickaway') {
+      return;
+    }
+    setSnackbar({ ...snackbar, open: false });
   };
 
   // Get color for status chip
@@ -236,6 +359,7 @@ const AllReservations = () => {
             variant="outlined"
             startIcon={<FilterList />}
             sx={{ mr: 1 }}
+            onClick={handleFilterToggle}
           >
             Filter
           </Button>
@@ -255,6 +379,60 @@ const AllReservations = () => {
         </Box>
       </FlexBetween>
       
+      {/* Date Filter Panel */}
+      {showFilterDrawer && (
+        <Card sx={{ mb: 2, p: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+            <Typography variant="h6">Filter Reservations</Typography>
+            <IconButton onClick={handleFilterToggle} size="small">
+              <Close />
+            </IconButton>
+          </Box>
+          
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <Grid container spacing={2}>
+              <Grid item xs={12} md={5}>
+                <DesktopDatePicker
+                  label="Check-in Date From"
+                  inputFormat="MM/dd/yyyy"
+                  value={startDate}
+                  onChange={setStartDate}
+                  renderInput={(params) => <TextField {...params} fullWidth size="small" />}
+                />
+              </Grid>
+              <Grid item xs={12} md={5}>
+                <DesktopDatePicker
+                  label="Check-in Date To"
+                  inputFormat="MM/dd/yyyy"
+                  value={endDate}
+                  onChange={setEndDate}
+                  renderInput={(params) => <TextField {...params} fullWidth size="small" />}
+                />
+              </Grid>
+              <Grid item xs={12} md={2}>
+                <Box sx={{ display: 'flex', height: '100%', alignItems: 'center' }}>
+                  <Button 
+                    variant="outlined" 
+                    color="secondary" 
+                    onClick={handleClearFilters} 
+                    sx={{ mr: 1 }}
+                  >
+                    Clear
+                  </Button>
+                  <Button 
+                    variant="contained" 
+                    color="primary" 
+                    onClick={handleApplyFilters}
+                  >
+                    Apply
+                  </Button>
+                </Box>
+              </Grid>
+            </Grid>
+          </LocalizationProvider>
+        </Card>
+      )}
+      
       {/* Status Tabs */}
       <Tabs
         value={tabValue}
@@ -271,7 +449,7 @@ const AllReservations = () => {
           }
         }}
       >
-        {tabs.map((tab) => (
+        {tabs.map((tab, index) => (
           <Tab key={tab.label} label={tab.label} />
         ))}
       </Tabs>
@@ -424,17 +602,99 @@ const AllReservations = () => {
           </MenuItem>
         )}
         {selectedReservation && selectedReservation.status !== 'cancelled' && (
-          <MenuItem onClick={() => handleChangeStatus('cancelled')}>
+          <MenuItem onClick={handleCancelDialogOpen}>
             <Cancel fontSize="small" sx={{ mr: 1, color: theme.palette.error.main }} />
             Cancel Reservation
           </MenuItem>
         )}
         <Divider />
-        <MenuItem onClick={handleDeleteReservation} sx={{ color: theme.palette.error.main }}>
+        <MenuItem onClick={handleDeleteDialogOpen} sx={{ color: theme.palette.error.main }}>
           <Delete fontSize="small" sx={{ mr: 1 }} />
           Delete
         </MenuItem>
       </Menu>
+      
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteDialogClose}
+      >
+        <DialogTitle>Delete Reservation</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete reservation #{selectedReservation?.reservationNumber}? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteDialogClose} color="primary">
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleDeleteReservation} 
+            color="error" 
+            variant="contained"
+            disabled={isDeleting}
+          >
+            {isDeleting ? "Deleting..." : "Delete"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      
+      {/* Cancel Reservation Dialog */}
+      <Dialog
+        open={cancelDialogOpen}
+        onClose={handleCancelDialogClose}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>Cancel Reservation</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            Are you sure you want to cancel reservation #{selectedReservation?.reservationNumber}?
+          </DialogContentText>
+          <TextField
+            autoFocus
+            margin="dense"
+            label="Cancellation Reason"
+            fullWidth
+            multiline
+            rows={3}
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            variant="outlined"
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCancelDialogClose} color="primary">
+            Back
+          </Button>
+          <Button 
+            onClick={handleCancelReservation} 
+            color="error" 
+            variant="contained"
+            disabled={isCancelling}
+          >
+            {isCancelling ? "Cancelling..." : "Cancel Reservation"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      
+      {/* Notification Snackbar */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={5000}
+        onClose={handleSnackbarClose}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert 
+          onClose={handleSnackbarClose} 
+          severity={snackbar.severity} 
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

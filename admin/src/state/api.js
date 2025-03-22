@@ -13,15 +13,15 @@ export const api = createApi({
         
         // Reservation endpoints
         getReservations: build.query({
-            query: ({ page, pageSize, sort, search, status }) => ({
-                url: "api/reservations", 
+            query: ({ page, pageSize, sort, search, status, startDate, endDate }) => ({
+                url: "api/reservations",
                 method: "GET",
-                params: { page, pageSize, sort, search, status },
+                params: { page, pageSize, sort, search, status, startDate, endDate },
             }),
             providesTags: ["Reservations"],
         }),
         getReservation: build.query({
-            query: (id) => `reservations/${id}`,
+            query: (id) => `api/reservations/${id}`,
             providesTags: ["Reservations"],
         }),
         createReservation: build.mutation({
@@ -34,7 +34,7 @@ export const api = createApi({
         }),
         updateReservation: build.mutation({
             query: ({ id, ...reservation }) => ({
-                url: `reservations/${id}`,
+                url: `api/reservations/${id}`,
                 method: "PATCH",
                 body: reservation,
             }),
@@ -42,8 +42,16 @@ export const api = createApi({
         }),
         deleteReservation: build.mutation({
             query: (id) => ({
-                url: `reservations/${id}`,
+                url: `api/reservations/${id}`,
                 method: "DELETE",
+            }),
+            invalidatesTags: ["Reservations"],
+        }),
+        cancelReservation: build.mutation({
+            query: ({ id, reason }) => ({
+                url: `api/reservations/${id}/cancel`,
+                method: "PATCH",
+                body: { reason },
             }),
             invalidatesTags: ["Reservations"],
         }),
@@ -51,19 +59,19 @@ export const api = createApi({
         // Room endpoints
         getRooms: build.query({
             query: ({ page, pageSize, sort, search }) => ({
-                url: "rooms",
+                url: "api/rooms",
                 method: "GET",
                 params: { page, pageSize, sort, search },
             }),
             providesTags: ["Rooms"],
         }),
         getRoom: build.query({
-            query: (id) => `rooms/${id}`,
+            query: (id) => `api/rooms/${id}`,
             providesTags: ["Rooms"],
         }),
         getAvailableRooms: build.query({
             query: ({ startDate, endDate, roomType }) => ({
-                url: "rooms/available",
+                url: "api/rooms/available",
                 method: "GET",
                 params: { startDate, endDate, roomType },
             }),
@@ -72,32 +80,32 @@ export const api = createApi({
         
         // Package endpoints
         getPackages: build.query({
-            query: () => "packages",
+            query: () => "api/packages",
             providesTags: ["Packages"],
         }),
         
         // AddOn endpoints
         getAddOns: build.query({
-            query: () => "addons",
+            query: () => "api/addons",
             providesTags: ["AddOns"],
         }),
         
         // Invoice endpoints
         getInvoices: build.query({
             query: ({ page, pageSize, sort, search }) => ({
-                url: "invoices",
+                url: "api/invoices",
                 method: "GET",
                 params: { page, pageSize, sort, search },
             }),
             providesTags: ["Invoices"],
         }),
         getInvoice: build.query({
-            query: (id) => `invoices/${id}`,
+            query: (id) => `api/invoices/${id}`,
             providesTags: ["Invoices"],
         }),
         createInvoice: build.mutation({
             query: (invoice) => ({
-                url: "invoices",
+                url: "api/invoices",
                 method: "POST",
                 body: invoice,
             }),
@@ -107,7 +115,7 @@ export const api = createApi({
         // Gallery endpoints
         getGalleryImages: build.query({
             query: ({ category }) => ({
-                url: "gallery",
+                url: "api/gallery",
                 method: "GET",
                 params: { category },
             }),
@@ -115,7 +123,7 @@ export const api = createApi({
         }),
         uploadImage: build.mutation({
             query: (formData) => ({
-                url: "gallery/upload",
+                url: "api/gallery/upload",
                 method: "POST",
                 body: formData,
             }),
@@ -131,6 +139,7 @@ export const {
     useCreateReservationMutation,
     useUpdateReservationMutation,
     useDeleteReservationMutation,
+    useCancelReservationMutation,
     useGetRoomsQuery,
     useGetRoomQuery,
     useGetAvailableRoomsQuery,

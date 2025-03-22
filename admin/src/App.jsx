@@ -9,6 +9,7 @@ import Dashboard from "@/scenes/dashboard";
 import Layout from "@/scenes/layout";
 import NewReservation from "@/scenes/reservations/NewReservation";
 import AllReservations from "./scenes/reservations/AllReservations";
+import ReservationDetails from "./scenes/reservations/ReservationDetails";
 
 function App() {
     const mode = useSelector((state) => state.global.mode);
@@ -27,6 +28,11 @@ function App() {
                             <Route path="/dashboard" element={<Dashboard />} />
                             <Route path="/new-reservation" element={<NewReservation />} />
                             <Route path="/all-reservations" element={<AllReservations />} />
+
+                                
+                            {/* New routes for reservation details and edit */}
+                            <Route path="/reservations/:id" element={<ReservationDetails />} />
+                            <Route path="/edit-reservation/:id" element={<NewReservation />} />
                         </Route>
                     </Routes>
                 </ThemeProvider>
