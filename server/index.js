@@ -23,6 +23,7 @@ import corsOptions from "./middleware/coreOptions.js";
 import reservationRoutes from "./routes/reservationRoutes.js";
 import availabilityRoutes from "./routes/availablityRoutes.js";
 import invoiceRoutes from "./routes/invoiceRoutes.js";
+import packageRoutes from "./routes/packageRoutes.js";
 
 // Configure __dirname equivalent for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -62,6 +63,7 @@ app.use(apiLimiter);
 app.use("/api/reservations", reservationRoutes);
 app.use("/api/availability", availabilityRoutes);
 app.use("/api/invoices", invoiceRoutes);
+app.use("/api/packages", packageRoutes);
 
 // Serve static assets in production
 if (process.env.NODE_ENV === "production") {

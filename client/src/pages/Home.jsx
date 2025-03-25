@@ -15,7 +15,7 @@ function Home() {
         <>
             <LandingCover />
             {/* Availability Check Bar - Positioned at the bottom */}
-            <div className="absolute bottom-0 flex justify-center w-full z-10">
+            <div className=" flex justify-center w-full z-10">
                 <CheckAvailabilityBar />
             </div>
             {/* About Section */}

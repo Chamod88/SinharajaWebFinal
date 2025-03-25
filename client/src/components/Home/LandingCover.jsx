@@ -1,14 +1,15 @@
-import  { useState } from "react";
-import { DownOutlined, ArrowRightOutlined } from "@ant-design/icons";
+/* eslint-disable no-unused-vars */
+import  { useState, useRef } from "react";
+import { DownOutlined } from "@ant-design/icons";
 import { CiMenuFries } from "react-icons/ci";
-import { FaFacebook, FaInstagram, FaTiktok } from "react-icons/fa";
-import LandingVideo from "../../assets/Videos/videodrone.mp4";
+import ReactPlayer from "react-player";
 import Logo from "../../assets/Logo/logo.PNG";
-import CheckAvailabilityBar from "./CheckAvailablityBar"; // Import the new component
 
 const LandingCover = () => {
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [videoLoaded, setVideoLoaded] = useState(false);
+    const playerRef = useRef(null);
 
     const toggleDropdown = () => {
         setDropdownOpen(!dropdownOpen);
@@ -18,21 +19,60 @@ const LandingCover = () => {
         setMenuOpen(!menuOpen);
     };
 
+    // Set playback rate when player is ready
+    const handleReady = () => {
+        setVideoLoaded(true);
+        if (playerRef.current) {
+            // Access the internal player instance
+            const player = playerRef.current.getInternalPlayer();
+            // If it's a Vimeo player, we can set the playback rate
+            if (player && player.setPlaybackRate) {
+                player.setPlaybackRate(0.75); // Set to half speed
+            }
+        }
+    };
+
     return (
         <div className="relative h-screen flex flex-col items-center justify-center overflow-hidden">
-            {/* Video Background */}
-            <video
-                autoPlay
-                loop
-                muted
-                className="absolute w-full h-full object-cover"
-            >
-                <source src={LandingVideo} type="video/mp4" />
-                Your browser does not support the video tag.
-            </video>
+            {/* Video Background with ReactPlayer */}
+            <div className="absolute inset-0 w-full h-full">
+                
+                <div className="w-full h-full pointer-events-none">
+                    <ReactPlayer
+                        ref={playerRef}
+                        url="https://vimeo.com/1068956045/4d2f0c6ba3" // Replace with your actual Vimeo video URL
+                        playing={true}
+                        loop={true}
+                        muted={true}
+                        width="100%"
+                        height="100%"
+                        onReady={handleReady}
+                        onError={(e) => console.error("Video error:", e)}
+                        config={{
+                            vimeo: {
+                                playerOptions: {
+                                    background: true,
+                                    responsive: true,
+                                    autoplay: true,
+                                    controls: false,
+                                    title: false,
+                                    byline: false,
+                                    portrait: false
+                                }
+                            }
+                        }}
+                        style={{
+                            position: "absolute",
+                            top: 0,
+                            left: 0,
+                            objectFit: "cover"
+                        }}
+                    />
+                </div>
+            </div>
 
             {/* Overlay */}
-            <div className="absolute inset-0 bg-black bg-opacity-40"></div>
+            <div className="absolute inset-0 bg-black bg-opacity-20"></div>
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex w-full absolute top-0 left-0 right-0 items-center justify-center p-2 z-20">
@@ -119,34 +159,6 @@ const LandingCover = () => {
                 )}
             </nav>
 
-            {/* Social Media Icons */}
-            {/* <div className="absolute top-0 right-0 h-full flex flex-col items-center justify-center space-y-16 pr-4 md:pr-16 z-10">
-                <a
-                    href="https://facebook.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-white hover:text-secondary transition duration-300"
-                >
-                    <FaFacebook className="h-6 w-6 opacity-60" />
-                </a>
-                <a
-                    href="https://instagram.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-white hover:text-secondary transition duration-300"
-                >
-                    <FaInstagram className="h-6 w-6 opacity-60" />
-                </a>
-                <a
-                    href="https://tiktok.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-white hover:text-secondary transition duration-300"
-                >
-                    <FaTiktok className="h-6 w-6 opacity-60" />
-                </a>
-            </div> */}
-
             {/* Hero Content */}
             <div className="relative z-10 text-center px-4">
                 <p className="text-xl font-extralight uppercase text-secondary select-none rounded-full px-4 py-0 inline-block">
@@ -160,8 +172,6 @@ const LandingCover = () => {
                     <ArrowRightOutlined className="mx-2" />
                 </button> */}
             </div>
-
-           
         </div>
     );
 };

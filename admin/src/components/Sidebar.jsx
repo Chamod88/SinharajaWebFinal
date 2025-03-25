@@ -78,13 +78,18 @@ const navSections = [
             {
                 text: "All Invoices",
                 icon: <ReceiptLongOutlined />,
-                path: "all-invoices",
+                path: "invoices",
             },
         ],
     },
     {
         header: "Packages",
         items: [
+            {
+                text: "New Package",
+                icon: <ShoppingCartOutlined />,
+                path: "new-package",
+            },
             {
                 text: "Manage Packages",
                 icon: <LuggageOutlined />,

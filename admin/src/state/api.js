@@ -123,8 +123,53 @@ export const api = createApi({
 
         // Package endpoints
         getPackages: build.query({
-            query: () => "api/packages",
+            query: ({ active, popular, sort } = {}) => {
+                const params = {};
+                if (active !== undefined) params.active = active;
+                if (popular !== undefined) params.popular = popular;
+                if (sort) params.sort = sort;
+
+                return {
+                    url: "api/packages",
+                    method: "GET",
+                    params,
+                };
+            },
             providesTags: ["Packages"],
+        }),
+        getPackage: build.query({
+            query: (id) => `api/packages/${id}`,
+            providesTags: ["Packages"],
+        }),
+        createPackage: build.mutation({
+            query: (packageData) => ({
+                url: "api/packages",
+                method: "POST",
+                body: packageData,
+            }),
+            invalidatesTags: ["Packages"],
+        }),
+        updatePackage: build.mutation({
+            query: ({ id, ...packageData }) => ({
+                url: `api/packages/${id}`,
+                method: "PUT",
+                body: packageData,
+            }),
+            invalidatesTags: ["Packages"],
+        }),
+        deletePackage: build.mutation({
+            query: (id) => ({
+                url: `api/packages/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["Packages"],
+        }),
+        togglePackageStatus: build.mutation({
+            query: (id) => ({
+                url: `api/packages/${id}/toggle-status`,
+                method: "PATCH",
+            }),
+            invalidatesTags: ["Packages"],
         }),
 
         // AddOn endpoints
@@ -135,10 +180,26 @@ export const api = createApi({
 
         // Invoice endpoints
         getInvoices: build.query({
-            query: ({ page, pageSize, sort, search }) => ({
+            query: ({
+                page,
+                pageSize,
+                sort,
+                search,
+                status,
+                startDate,
+                endDate,
+            }) => ({
                 url: "api/invoices",
                 method: "GET",
-                params: { page, pageSize, sort, search },
+                params: {
+                    page,
+                    pageSize,
+                    sort,
+                    search,
+                    status,
+                    startDate,
+                    endDate,
+                },
             }),
             providesTags: ["Invoices"],
         }),
@@ -151,6 +212,43 @@ export const api = createApi({
                 url: "api/invoices",
                 method: "POST",
                 body: invoice,
+            }),
+            invalidatesTags: ["Invoices"],
+        }),
+        createInvoiceFromReservation: build.mutation({
+            query: (reservationId) => ({
+                url: `api/invoices/from-reservation/${reservationId}`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Invoices"],
+        }),
+        updateInvoice: build.mutation({
+            query: ({ id, ...invoice }) => ({
+                url: `api/invoices/${id}`,
+                method: "PATCH",
+                body: invoice,
+            }),
+            invalidatesTags: ["Invoices"],
+        }),
+        deleteInvoice: build.mutation({
+            query: (id) => ({
+                url: `api/invoices/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["Invoices"],
+        }),
+        markInvoiceAsPaid: build.mutation({
+            query: ({ id, paymentMethod, paymentDate }) => ({
+                url: `api/invoices/${id}/mark-paid`,
+                method: "PATCH",
+                body: { paymentMethod, paymentDate },
+            }),
+            invalidatesTags: ["Invoices"],
+        }),
+        sendInvoiceEmail: build.mutation({
+            query: (id) => ({
+                url: `api/invoices/${id}/send`,
+                method: "POST",
             }),
             invalidatesTags: ["Invoices"],
         }),
@@ -189,10 +287,20 @@ export const {
     useBlockDatesMutation,
     useUnblockDatesMutation,
     useGetPackagesQuery,
+    useGetPackageQuery,
+    useCreatePackageMutation,
+    useUpdatePackageMutation,
+    useDeletePackageMutation,
+    useTogglePackageStatusMutation,
     useGetAddOnsQuery,
     useGetInvoicesQuery,
     useGetInvoiceQuery,
     useCreateInvoiceMutation,
+    useCreateInvoiceFromReservationMutation,
+    useUpdateInvoiceMutation,
+    useDeleteInvoiceMutation,
+    useMarkInvoiceAsPaidMutation,
+    useSendInvoiceEmailMutation,
     useGetGalleryImagesQuery,
     useUploadImageMutation,
 } = api;
