@@ -74,54 +74,31 @@ const LandingCover = () => {
             <div className="absolute inset-0 bg-black bg-opacity-20"></div>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex w-full absolute top-0 left-0 right-0 items-center justify-center p-2 z-20">
+            <nav className="hidden md:flex w-full absolute top-2 left-0 right-0 items-center justify-center p-2 z-20">
                 <div className="flex items-center space-x-32">
                     <a
                         href="#about"
-                        className="text-white hover:text-secondary transition"
+                        className="text-white text-base uppercase hover:text-secondary transition  "
                     >
-                        About
+                        About Dome
                     </a>
                     <a
                         href="#accommodations"
-                        className="text-white hover:text-secondary transition"
+                        className="text-white hover:text-secondary transition text-base uppercase "
                     >
                         Accommodations
                     </a>
-                    <img src={Logo} alt="Logo" className="h-28" />
-                    <div className="relative">
-                        <button
-                            onClick={toggleDropdown}
-                            className="text-white flex items-center gap-1 hover:text-secondary transition"
-                        >
-                            Attractions <DownOutlined className="w-3" />
-                        </button>
-                        {dropdownOpen && (
-                            <div className="absolute mt-2 left-1/2 transform -translate-x-1/2 w-48 rounded-md shadow-lg backdrop-filter backdrop-blur-sm bg-white bg-opacity-10 flex flex-col items-center">
-                                <a
-                                    href="#attraction1"
-                                    className="block px-4 py-4 text-white hover:bg-gray-100 hover:bg-opacity-50 w-full text-center"
-                                >
-                                    Attraction 1
-                                </a>
-                                <a
-                                    href="#attraction2"
-                                    className="block px-4 py-2 text-white hover:bg-gray-100 hover:bg-opacity-50 w-full text-center"
-                                >
-                                    Attraction 2
-                                </a>
-                                <a
-                                    href="#attraction3"
-                                    className="block px-4 py-2 text-white hover:bg-gray-100 hover:bg-opacity-50 w-full text-center"
-                                >
-                                    Attraction 3
-                                </a>
-                            </div>
-                        )}
-                    </div>
+                    <img src={Logo} alt="Logo" className="w-24" />
+                    <a
+                        href="#accommodations"
+                        className="text-white hover:text-secondary transition text-base uppercase "
+                    >
+                        Attractions
+                    </a>
+
                     <a
                         href="#contact"
-                        className="text-white hover:text-secondary transition"
+                        className="text-white hover:text-secondary transition text-base uppercase "
                     >
                         Contact Us
                     </a>
