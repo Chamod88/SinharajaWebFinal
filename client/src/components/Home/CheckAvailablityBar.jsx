@@ -1,22 +1,20 @@
 import { useState } from 'react';
-import { FaCalendarAlt, FaUsers, FaSpinner, FaCheck, FaTimes } from 'react-icons/fa';
+import { FaCalendarAlt, FaSpinner, FaCheck, FaTimes } from 'react-icons/fa';
 import { format, addDays, differenceInDays } from 'date-fns';
-import axios from 'axios'; // Make sure axios is installed in your client project
+import axios from 'axios';
 
 const CheckAvailabilityBar = () => {
     const [checkInDate, setCheckInDate] = useState('');
     const [checkOutDate, setCheckOutDate] = useState('');
-    const [adults, setAdults] = useState(1);
-    const [children, setChildren] = useState(0);
     const [availabilityResult, setAvailabilityResult] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
     
     // API base URL - replace with your actual API URL
     const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
-
-    // Calculate total guests
-    const totalGuests = adults + children;
+    // Default values for adults and children
+    const adults = 2;
+    const children = 0;
 
     // Handle check-in date change
     const handleCheckInChange = (e) => {
@@ -100,10 +98,10 @@ const CheckAvailabilityBar = () => {
                 className="max-w-6xl mx-auto flex flex-col md:flex-row items-center gap-4"
             >
                 {/* Check-in Date */}
-                <div className="relative w-full md:w-1/5">
+                <div className="relative w-full md:w-2/5">
                     <label 
                         htmlFor="checkin" 
-                        className="block text-sm font-medium text-gray-700 mb-2"
+                        className="block text-lg font-bold text-gray-800 mb-2"
                     >
                         Check-in Date
                     </label>
@@ -115,22 +113,22 @@ const CheckAvailabilityBar = () => {
                             onChange={handleCheckInChange}
                             min={format(new Date(), 'yyyy-MM-dd')}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-md 
-                            focus:ring-2 focus:ring-secondary focus:border-secondary 
-                            text-gray-700 placeholder-gray-400"
+                            className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg 
+                            focus:ring-2 focus:ring-background focus:border-background 
+                            text-gray-700 placeholder-gray-400 bg-background bg-opacity-10"
                         />
                         <FaCalendarAlt 
                             className="absolute right-3 top-1/2 transform -translate-y-1/2 
-                            text-gray-400 pointer-events-none"
+                            text-background text-opacity-80 pointer-events-none text-xl"
                         />
                     </div>
                 </div>
 
                 {/* Check-out Date */}
-                <div className="relative w-full md:w-1/5">
+                <div className="relative w-full md:w-2/5">
                     <label 
                         htmlFor="checkout" 
-                        className="block text-sm font-medium text-gray-700 mb-2"
+                        className="block text-lg font-bold text-gray-800 mb-2"
                     >
                         Check-out Date
                     </label>
@@ -142,84 +140,24 @@ const CheckAvailabilityBar = () => {
                             onChange={handleCheckOutChange}
                             min={checkInDate ? format(addDays(new Date(checkInDate), 1), 'yyyy-MM-dd') : ''}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-md 
-                            focus:ring-2 focus:ring-secondary focus:border-secondary 
-                            text-gray-700 placeholder-gray-400"
+                            className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg 
+                            focus:ring-2 focus:ring-background focus:border-background 
+                            text-gray-700 placeholder-gray-400 bg-background bg-opacity-10"
                         />
                         <FaCalendarAlt 
                             className="absolute right-3 top-1/2 transform -translate-y-1/2 
-                            text-gray-400 pointer-events-none"
-                        />
-                    </div>
-                </div>
-
-                {/* Adults */}
-                <div className="relative w-full md:w-1/6">
-                    <label 
-                        htmlFor="adults" 
-                        className="block text-sm font-medium text-gray-700 mb-2"
-                    >
-                        Adults
-                    </label>
-                    <div className="relative">
-                        <select
-                            id="adults"
-                            value={adults}
-                            onChange={(e) => setAdults(parseInt(e.target.value))}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-md 
-                            focus:ring-2 focus:ring-secondary focus:border-secondary 
-                            text-gray-700"
-                        >
-                            {[1, 2, 3, 4, 5, 6].map((num) => (
-                                <option key={num} value={num}>
-                                    {num} Adult{num !== 1 ? 's' : ''}
-                                </option>
-                            ))}
-                        </select>
-                        <FaUsers 
-                            className="absolute right-3 top-1/2 transform -translate-y-1/2 
-                            text-gray-400 pointer-events-none"
-                        />
-                    </div>
-                </div>
-
-                {/* Children */}
-                <div className="relative w-full md:w-1/6">
-                    <label 
-                        htmlFor="children" 
-                        className="block text-sm font-medium text-gray-700 mb-2"
-                    >
-                        Children
-                    </label>
-                    <div className="relative">
-                        <select
-                            id="children"
-                            value={children}
-                            onChange={(e) => setChildren(parseInt(e.target.value))}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-md 
-                            focus:ring-2 focus:ring-secondary focus:border-secondary 
-                            text-gray-700"
-                        >
-                            {[0, 1, 2, 3, 4].map((num) => (
-                                <option key={num} value={num}>
-                                    {num} Child{num !== 1 ? 'ren' : ''}
-                                </option>
-                            ))}
-                        </select>
-                        <FaUsers 
-                            className="absolute right-3 top-1/2 transform -translate-y-1/2 
-                            text-gray-400 pointer-events-none"
+                            text-background text-opacity-80 pointer-events-none text-xl"
                         />
                     </div>
                 </div>
 
                 {/* Submit Button */}
-                <div className="w-full md:w-1/4 flex items-end h-full">
+                <div className="w-full md:w-1/5 flex items-end h-full pt-6">
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full px-6 py-2 bg-background text-white 
-                        rounded-md hover:bg-opacity-90 transition duration-300
+                        className="w-full px-6 py-3 bg-background text-white font-bold
+                        rounded-lg hover:bg-opacity-90 transition duration-300
                         flex items-center justify-center"
                     >
                         {isLoading ? (
@@ -259,7 +197,7 @@ const CheckAvailabilityBar = () => {
                     {availabilityResult.isAvailable && (
                         <div className="mt-3 text-sm text-gray-700">
                             <p>
-                                {nights} night{nights !== 1 ? 's' : ''} · {totalGuests} guest{totalGuests !== 1 ? 's' : ''}
+                                {nights} night{nights !== 1 ? 's' : ''}
                             </p>
                             <div className="mt-3">
                                 <a 

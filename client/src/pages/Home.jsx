@@ -1,27 +1,79 @@
+/* eslint-disable no-unused-vars */
 import LandingCover from "../components/Home/LandingCover";
-import RoomView from "../assets/Photos/rooms.jpeg";
 import LightingIcon from "../assets/Icons/lighitings.png";
 import PoolIcon from "../assets/Icons/swimming.png";
 import BgImg from "../assets/bg-img/bg-1.png";
+import Food1 from "../assets/Icons/food-1.png";
+import Food2 from "../assets/Icons/food-2.png";
+import Food3 from "../assets/Icons/food-3.png";
 import Facilities from "../components/Home/Facilities";
 import Gallery from "../components/Home/Gallery";
-// import CheckAvailability from "../components/CheckAvailability";
 import ClientTestimonials from "../components/Home/Testamonial";
 import Footer from "../components/Layout/Footer";
-import CheckAvailabilityBar from "../components/Home/CheckAvailablityBar";
+import FeatureSection from "../components/Home/FeatureSection";
+import CheckAvailability from "../components/CheckAvailability";
+
+const roomImages = [
+    {
+        src: " https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887528/DSC_5785_x5il7s.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887509/DSC_5793_phh4ep.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887395/DSC_5832_bsydrl.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887401/DSC_5810_yqjaa3.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887391/DSC_5765_aokwao.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887453/DSC_5759_dwik55.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887498/DSC_5786_rhcujw.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887496/DSC_5796_nkxf6u.jpg",
+    },
+];
+
+const foodImages = [
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887547/DSC_5874_hhlibh.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887645/DSC_7039_ezij5s.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887638/DSC_7037_sqfvqa.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887545/DSC_5882_lthlu7.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887523/DSC_5872_lamhqw.jpg",
+    },
+    {
+        src: "https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887653/DSC_7059_uxsr6u.jpg",
+    },
+];
 
 function Home() {
     return (
         <>
             <LandingCover />
             {/* Availability Check Bar - Positioned at the bottom */}
-            <div className=" flex justify-center w-full z-10">
+            {/* <div className=" flex justify-center w-full z-10">
                 <CheckAvailabilityBar />
-            </div>
+            </div> */}
             {/* About Section */}
-            <div className="realtive container mx-auto mb-10 ">
+            <div className="realtive container mx-auto flex flex-col gap-20 mb-10 ">
                 <img src={BgImg} className="absolute z-0 opacity-40" />
-                <div className="container mx-auto py-20  ">
+
+                <div className="container mx-auto pt-20">
                     <p className="font-secondary font-normal text-sm text-secondary w-1/2 mx-auto text-center opacity-90 ">
                         Discover a sanctuary where timeless luxury meets
                         unparalleled comfort. Nestled in the heart of Sri
@@ -33,75 +85,52 @@ function Home() {
                         unique as you are.
                     </p>
                 </div>
-                <div className="realtive flex items-center px-10 w-full text-secondary py-10 ">
-                    <div className="container mx-auto flex items-center max-w-7xl">
-                        <div className="w-4 h-48 bg-secondary mr-2 self-start"></div>
-                        {/* Image Container */}
-                        <div
-                            className="w-1/2 relative"
-                            style={{ paddingTop: "40%" }}
-                        >
-                            <img
-                                src={RoomView}
-                                className="absolute top-0 left-0 w-full h-full object-cover"
-                                alt="Room View"
-                            />
-                        </div>
-                        {/* Text Container */}
-                        <div className="w-1/2 text-center sm:text-left sm:ml-10 relative">
-                            {/* Centered Heading */}
-                            <h1 className="text-5xl font-semibold mb-2 font uppercase">
-                                Most Luxury & <br /> Forest View Rooms
-                            </h1>
-                            <div>
-                                <p className="font-secondary font-extralight text-base mb-5 max-w-md mx-auto sm:mx-0 text-justify text-white">
-                                    Experience the perfect blend of comfort and
-                                    nature. Enjoy breathtaking views, premium
-                                    amenities, and a serene atmosphere for an
-                                    unforgettable stay.
-                                </p>
-                                <div className="flex justify-around mb-5 sm:justify-start sm:flex-wrap">
-                                    <div className="flex items-center mb-4 sm:mr-10 sm:mb-0">
-                                        <img
-                                            src={LightingIcon}
-                                            className="w-8 h-8 mr-2"
-                                        />
-                                        The Best Lighting
-                                    </div>
-                                    <div className="flex items-center">
-                                        <img
-                                            src={PoolIcon}
-                                            className="w-8 h-8 mr-2"
-                                        />
-                                        The Best Swimming
-                                    </div>
-                                </div>
-                                <button className="px-6 py-2 border-2 text-secondary border-secondary relative font-secondary uppercase text-sm select-none double-border-button">
-                                    Discover More
-                                    {/* Double Border Effect */}
-                                    <style>{`
-                        .double-border-button::before {
-                            content: "";
-                            position: absolute;
-                            top: -5px;
-                            left: -5px;
-                            right: -5px;
-                            bottom: -5px;
-                            border: 1px solid #dcc69c; /* Use your secondary color */
-                            pointer-events: none;
-                        }
-                    `}</style>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                {/* Original Feature Section */}
+                <FeatureSection
+                    title={
+                        <>
+                            Most Luxury & <br /> Forest View Dome
+                        </>
+                    }
+                    description="Experience the perfect blend of comfort and nature. Enjoy breathtaking views, premium amenities, and a serene atmosphere for an unforgettable stay."
+                    features={[
+                        { icon: LightingIcon, text: "The Best Lighting" },
+                        { icon: PoolIcon, text: "The Best Swimming" },
+                    ]}
+                    images={roomImages}
+                    buttonText="Discover More"
+                    buttonLink="/rooms"
+                    accentColor="secondary"
+                    textColor="secondary"
+                />
 
-            {/* Facilities Section */}
-            <Facilities />
-            {/* <CheckAvailability /> */}
-            <Gallery />
+                {/* Reversed Layout with Multiple Images */}
+                <FeatureSection
+                    title={<>Fine Dining Experience</>}
+                    description="Indulge in exceptional flavors at our restaurant where our master chefs craft exquisite dishes using fresh, locally-sourced ingredients. Experience a perfect blend of traditional recipes and innovative culinary techniques in a relaxing atmosphere."
+                    features={[
+                        {
+                            icon: Food2,
+                            text: "Our Gourmet Restaurant",
+                        },
+                        {
+                            icon: Food3,
+                            text: "Poolside Dining",
+                        },
+                    ]}
+                    images={foodImages}
+                    buttonText="View Menu"
+                    buttonLink="/dining"
+                    isReversed={true}
+                    accentColor="secondary"
+                    textColor="secondary"
+                />
+                <Facilities />
+                <CheckAvailability />
+                <Gallery />
+               
+              
+            </div>
             <ClientTestimonials />
             <Footer />
         </>

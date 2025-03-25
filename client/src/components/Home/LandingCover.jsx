@@ -1,6 +1,6 @@
 /* eslint-disable no-unused-vars */
-import  { useState, useRef } from "react";
-import { DownOutlined } from "@ant-design/icons";
+import { useState, useRef } from "react";
+import { DownOutlined, ArrowRightOutlined } from "@ant-design/icons";
 import { CiMenuFries } from "react-icons/ci";
 import ReactPlayer from "react-player";
 import Logo from "../../assets/Logo/logo.PNG";
@@ -36,7 +36,6 @@ const LandingCover = () => {
         <div className="relative h-screen flex flex-col items-center justify-center overflow-hidden">
             {/* Video Background with ReactPlayer */}
             <div className="absolute inset-0 w-full h-full">
-                
                 <div className="w-full h-full pointer-events-none">
                     <ReactPlayer
                         ref={playerRef}
@@ -57,15 +56,15 @@ const LandingCover = () => {
                                     controls: false,
                                     title: false,
                                     byline: false,
-                                    portrait: false
-                                }
-                            }
+                                    portrait: false,
+                                },
+                            },
                         }}
                         style={{
                             position: "absolute",
                             top: 0,
                             left: 0,
-                            objectFit: "cover"
+                            objectFit: "cover",
                         }}
                     />
                 </div>
@@ -77,10 +76,16 @@ const LandingCover = () => {
             {/* Desktop Navigation */}
             <nav className="hidden md:flex w-full absolute top-0 left-0 right-0 items-center justify-center p-2 z-20">
                 <div className="flex items-center space-x-32">
-                    <a href="#about" className="text-white hover:text-secondary transition">
+                    <a
+                        href="#about"
+                        className="text-white hover:text-secondary transition"
+                    >
                         About
                     </a>
-                    <a href="#accommodations" className="text-white hover:text-secondary transition">
+                    <a
+                        href="#accommodations"
+                        className="text-white hover:text-secondary transition"
+                    >
                         Accommodations
                     </a>
                     <img src={Logo} alt="Logo" className="h-28" />
@@ -114,7 +119,10 @@ const LandingCover = () => {
                             </div>
                         )}
                     </div>
-                    <a href="#contact" className="text-white hover:text-secondary transition">
+                    <a
+                        href="#contact"
+                        className="text-white hover:text-secondary transition"
+                    >
                         Contact Us
                     </a>
                 </div>
@@ -129,15 +137,27 @@ const LandingCover = () => {
                 />
                 {menuOpen && (
                     <div className="fixed inset-0 bg-black bg-opacity-90 z-30 flex flex-col items-center justify-center">
-                        <button 
+                        <button
                             className="absolute top-4 right-4 text-white"
                             onClick={toggleMenu}
                         >
                             ✕
                         </button>
                         <div className="space-y-6 text-center">
-                            <a href="#about" className="block text-white text-2xl" onClick={toggleMenu}>About</a>
-                            <a href="#accommodations" className="block text-white text-2xl" onClick={toggleMenu}>Accommodations</a>
+                            <a
+                                href="#about"
+                                className="block text-white text-2xl"
+                                onClick={toggleMenu}
+                            >
+                                About
+                            </a>
+                            <a
+                                href="#accommodations"
+                                className="block text-white text-2xl"
+                                onClick={toggleMenu}
+                            >
+                                Accommodations
+                            </a>
                             <div className="relative">
                                 <button
                                     onClick={toggleDropdown}
@@ -147,30 +167,60 @@ const LandingCover = () => {
                                 </button>
                                 {dropdownOpen && (
                                     <div className="mt-4 space-y-4">
-                                        <a href="#attraction1" className="block text-white" onClick={toggleMenu}>Attraction 1</a>
-                                        <a href="#attraction2" className="block text-white" onClick={toggleMenu}>Attraction 2</a>
-                                        <a href="#attraction3" className="block text-white" onClick={toggleMenu}>Attraction 3</a>
+                                        <a
+                                            href="#attraction1"
+                                            className="block text-white"
+                                            onClick={toggleMenu}
+                                        >
+                                            Attraction 1
+                                        </a>
+                                        <a
+                                            href="#attraction2"
+                                            className="block text-white"
+                                            onClick={toggleMenu}
+                                        >
+                                            Attraction 2
+                                        </a>
+                                        <a
+                                            href="#attraction3"
+                                            className="block text-white"
+                                            onClick={toggleMenu}
+                                        >
+                                            Attraction 3
+                                        </a>
                                     </div>
                                 )}
                             </div>
-                            <a href="#contact" className="block text-white text-2xl" onClick={toggleMenu}>Contact Us</a>
+                            <a
+                                href="#contact"
+                                className="block text-white text-2xl"
+                                onClick={toggleMenu}
+                            >
+                                Contact Us
+                            </a>
                         </div>
                     </div>
                 )}
             </nav>
 
             {/* Hero Content */}
-            <div className="relative z-10 text-center px-4">
-                <p className="text-xl font-extralight uppercase text-secondary select-none rounded-full px-4 py-0 inline-block">
+            <div className="relative z-10 text-center ">
+                <p className="text-md font-noraml uppercase text-secondary select-none rounded-full inline-block font-secondary -mb-4">
                     Unique Place and Luxury Dome
                 </p>
-                <h1 className="text-white text-4xl md:text-5xl font-bold my-3 uppercase select-none opacity-70 tracking-wide">
+                <h1 className="text-white text-4xl md:text-5xl font-bold uppercase select-none opacity-70 tracking-wide mb-8">
                     Design Your Dream Vacation
                 </h1>
-                {/* <button className="px-6 py-2 border-2 text-secondary border-secondary relative font-secondary uppercase text-sm select-none double-border-button">
-                    Check Availability
-                    <ArrowRightOutlined className="mx-2" />
-                </button> */}
+                <div className="flex items-center justify-center space-x-4">
+                    <button className="w-48 px-6 py-1 border-2 text-background border-secondary bg-secondary relative font-secondary uppercase text-sm select-none double-border-button">
+                        Discover More
+                        {/* <ArrowRightOutlined className="mx-2" /> */}
+                    </button>
+                    <button className="w-48 px-6 py-1 border-2 text-secondary border-secondary relative font-secondary uppercase text-sm select-none double-border-button">
+                        Check Availability
+                        {/* <ArrowRightOutlined className="mx-2" /> */}
+                    </button>
+                </div>
             </div>
         </div>
     );

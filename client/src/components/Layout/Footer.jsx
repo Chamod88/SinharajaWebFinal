@@ -4,14 +4,14 @@ import BgImg from "../../assets/bg-img/bg-2.png";
 function Footer() {
     return (
         <div
-            className="relative w-full "
+            className="relative w-full bg-black  text-white"
            
         >
             {/* Background Overlay */}
             <img src={BgImg} className="absolute w-full h-full z-0 opacity-90 object-contain" />
 
             {/* Footer Content */}
-            <div className="relative z-10 container mx-auto px-8 pt-12">
+            <div className="relative z-10 container mx-auto px-8 pt-20">
                 <div className="grid grid-cols-1 mb-8 md:grid-cols-3 gap-8 ">
                     {/* Left Side: Logo and Text */}
                     <div className="text-white flex flex-col items-center md:items-start">
