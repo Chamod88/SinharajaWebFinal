@@ -4,6 +4,7 @@ import {
     Route,
 } from "react-router-dom";
 import Home from "./pages/Home";
+import About from "./pages/About";
 import PrivateRoute from "./components/PrivateRoute";
 
 
@@ -15,6 +16,7 @@ export default function App() {
             <Routes>
                 {/* Public Routes */}
                 <Route path="/" element={<Home />} />
+                <Route path="/about" element={<About />} />
 
                 {/* Protected User Routes */}
                 <Route element={<PrivateRoute />}>

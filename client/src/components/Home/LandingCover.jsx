@@ -33,7 +33,7 @@ const LandingCover = () => {
     };
 
     return (
-        <div className="relative h-screen flex flex-col items-center justify-center overflow-hidden">
+        <div className="relative h-screen flex flex-col items-center justify-center overflow-hidden landing-cover">
             {/* Video Background with ReactPlayer */}
             <div className="absolute inset-0 w-full h-full">
                 <div className="w-full h-full pointer-events-none">
@@ -77,7 +77,7 @@ const LandingCover = () => {
             <nav className="hidden md:flex w-full absolute top-2 left-0 right-0 items-center justify-center p-2 z-20">
                 <div className="flex items-center space-x-32">
                     <a
-                        href="#about"
+                        href="about"
                         className="text-white text-base uppercase hover:text-secondary transition  "
                     >
                         About Dome

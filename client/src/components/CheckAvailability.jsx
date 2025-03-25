@@ -14,28 +14,18 @@ function CheckAvailability() {
     };
 
     return (
-        <div className="relative w-full h-[750px] flex items-center justify-center">
-            {/* Full-width background image */}
-            <div className="absolute inset-0 w-full h-full">
-                <img
-                    src={Image}
-                    alt="Luxury Room"
-                    className="w-full h-full object-cover"
-                />
-                {/* Dark overlay */}
-                <div className="absolute inset-0 bg-black bg-opacity-80"></div>
-            </div>
+        <div className="relative w-full h-[750px] flex items-center justify-center bg-gray-50">
 
             {/* Centered form container */}
             <div className="relative z-10 w-full max-w-4xl mx-auto px-4">
-                <div className=" p-8 md:p-12  border-secondary">
+                <div className=" p-8 md:p-12  ">
                     {/* Section Header */}
                     <div className="mb-10 text-center">
-                        <h2 className="text-2xl md:text-3xl font-bold uppercase mb-4 text-secondary">
+                        <h2 className="text-2xl md:text-3xl font-bold uppercase mb-4 text-background">
                             Check Availability
                         </h2>
-                        <div className="w-20 h-1 bg-secondary mb-6 mx-auto"></div>
-                        <p className="font-secondary text-sm font-extralight text-secondary">
+                        <div className="w-20 h-1 bg-background mb-6 mx-auto"></div>
+                        <p className="font-secondary text-sm font-extralight text-background">
                             Plan your perfect stay at our luxury accommodation.
                         </p>
                     </div>
@@ -47,7 +37,7 @@ function CheckAvailability() {
                             <div className="relative">
                                 <label
                                     htmlFor="checkin"
-                                    className="block text-md font-bold text-secondary mb-2"
+                                    className="block text-md font-bold text-background mb-2"
                                 >
                                     Check-in Date
                                 </label>
@@ -75,7 +65,7 @@ function CheckAvailability() {
                             <div className="relative">
                                 <label
                                     htmlFor="checkout"
-                                    className="block text-md font-bold text-secondary mb-2"
+                                    className="block text-md font-bold text-background mb-2"
                                 >
                                     Check-out Date
                                 </label>
@@ -104,7 +94,7 @@ function CheckAvailability() {
                         <div className="pt-10">
                             <button
                                 type="submit"
-                                className="w-full px-6 py-3 border-2 text-secondary border-secondary 
+                                className="w-full px-6 py-3 border-2 text-background border-secondary 
                                 relative font-secondary uppercase text-sm select-none double-border-button
                                 hover:bg-secondary hover:bg-opacity-10 transition duration-300"
                             >

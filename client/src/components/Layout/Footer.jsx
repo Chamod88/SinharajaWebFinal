@@ -7,7 +7,7 @@ import TikTokIcon from "../../assets/Icons/tiktok.png";
 function Footer() {
     return (
         <div
-            className="relative w-full bg-black text-white"
+            className="relative w-full bg-backgrund text-white"
         >
             {/* Background Overlay */}
             <img src={BgImg} className="absolute w-full h-full z-0 opacity-90 object-contain" />

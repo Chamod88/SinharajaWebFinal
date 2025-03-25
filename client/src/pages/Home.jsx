@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { useState, useEffect } from "react";
 import LandingCover from "../components/Home/LandingCover";
 import LightingIcon from "../assets/Icons/lighitings.png";
 import PoolIcon from "../assets/Icons/swimming.png";
@@ -12,6 +13,10 @@ import ClientTestimonials from "../components/Home/Testamonial";
 import Footer from "../components/Layout/Footer";
 import FeatureSection from "../components/Home/FeatureSection";
 import CheckAvailability from "../components/CheckAvailability";
+import Navbar from "../components/Layout/Navbar";
+import { Package } from "lucide-react";
+import PackageSummary from "../components/About/PackageSummary";
+import Packages from "../components/Home/Packages";
 
 const roomImages = [
     {
@@ -62,14 +67,46 @@ const foodImages = [
 ];
 
 function Home() {
+    const [showNavbar, setShowNavbar] = useState(false);
+
+    // Handle scroll to show/hide navbar
+    useEffect(() => {
+        const handleScroll = () => {
+            // Show navbar when scrolled past 800px
+            if (window.scrollY > 1000) {
+                setShowNavbar(true);
+            } else {
+                setShowNavbar(false);
+            }
+        };
+
+        // Initial check
+        handleScroll();
+
+        // Add scroll event listener
+        window.addEventListener("scroll", handleScroll);
+
+        // Clean up event listener
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+        };
+    }, []);
+
     return (
         <>
+            {/* Navbar with visibility controlled by scroll position */}
+            <div
+                className={`transition-transform duration-300 fixed top-0 left-0 right-0 z-50 ${
+                    showNavbar ? "translate-y-0" : "-translate-y-full"
+                }`}
+            >
+                <Navbar />
+            </div>
+
+            {/* Landing Cover */}
             <LandingCover />
-            {/* Availability Check Bar - Positioned at the bottom */}
-            {/* <div className=" flex justify-center w-full z-10">
-                <CheckAvailabilityBar />
-            </div> */}
-            {/* About Section */}
+
+            {/* Rest of your content */}
             <div className="realtive container mx-auto flex flex-col gap-20 mb-10 ">
                 <img src={BgImg} className="absolute z-0 opacity-40" />
 
@@ -77,15 +114,16 @@ function Home() {
                     <p className="font-secondary font-normal text-sm text-secondary w-1/2 mx-auto text-center opacity-90 ">
                         Discover a sanctuary where timeless luxury meets
                         unparalleled comfort. Nestled in the heart of Sri
-                        Lanka’s, our hotel is more than just a destination—it’s
-                        an experience. From meticulously designed rooms to
-                        world-class amenities, every detail is crafted to
-                        elevate your stay. Whether you’re here to unwind,
-                        explore, or celebrate, we promise a retreat that’s as
-                        unique as you are.
+                        Lanka&apos;s, our hotel is more than just a
+                        destination&mdash;it&apos;s an experience. From
+                        meticulously designed rooms to world-class amenities,
+                        every detail is crafted to elevate your stay. Whether
+                        you&apos;re here to unwind, explore, or celebrate, we
+                        promise a retreat that&apos;s as unique as you are.
                     </p>
                 </div>
-                {/* Original Feature Section */}
+
+                {/* Feature sections and other components remain unchanged */}
                 <FeatureSection
                     title={
                         <>
@@ -104,19 +142,12 @@ function Home() {
                     textColor="secondary"
                 />
 
-                {/* Reversed Layout with Multiple Images */}
                 <FeatureSection
                     title={<>Fine Dining Experience</>}
                     description="Indulge in exceptional flavors at our restaurant where our master chefs craft exquisite dishes using fresh, locally-sourced ingredients. Experience a perfect blend of traditional recipes and innovative culinary techniques in a relaxing atmosphere."
                     features={[
-                        {
-                            icon: Food2,
-                            text: "Our Gourmet Restaurant",
-                        },
-                        {
-                            icon: Food3,
-                            text: "Poolside Dining",
-                        },
+                        { icon: Food2, text: "Our Gourmet Restaurant" },
+                        { icon: Food3, text: "Poolside Dining" },
                     ]}
                     images={foodImages}
                     buttonText="View Menu"
@@ -125,11 +156,14 @@ function Home() {
                     accentColor="secondary"
                     textColor="secondary"
                 />
+
                 <Facilities />
+
                 <CheckAvailability />
                 <Gallery />
-               
-              
+            </div>
+            <div className="bg-white">
+                <Packages />
             </div>
             <ClientTestimonials />
             <Footer />
