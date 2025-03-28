@@ -4,37 +4,52 @@
  * @returns {Function} Middleware function
  */
 const validateRequest = (schema) => {
-    return (req, res, next) => {
-      if (!schema) return next();
-  
-      // Combine all request data for validation
-      const dataToValidate = {
-        body: req.body,
-        query: req.query,
-        params: req.params
-      };
-  
-      const { error } = schema.validate(dataToValidate, { 
-        abortEarly: false,      // Return all errors, not just the first one
-        allowUnknown: true,     // Allow unknown fields (don't validate them)
-        stripUnknown: false     // Don't remove unknown fields
+  return (req, res, next) => {
+    if (!schema) return next();
+
+    // Determine which part of the request to validate based on HTTP method
+    let dataToValidate;
+    
+    if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
+      // For methods with body content, validate the body
+      dataToValidate = req.body;
+    } else if (req.method === 'GET' || req.method === 'DELETE') {
+      // For methods that primarily use query params, validate those
+      dataToValidate = req.query;
+    }
+
+    // Debug logging (remove in production)
+    console.log(`[Validation] ${req.method} ${req.originalUrl}`);
+    console.log('Data to validate:', JSON.stringify(dataToValidate, null, 2));
+
+    const { error, value } = schema.validate(dataToValidate, { 
+      abortEarly: false,      // Return all errors, not just the first one
+      allowUnknown: true,     // Allow unknown fields
+      stripUnknown: false     // Don't remove unknown fields
+    });
+
+    if (error) {
+      const errorDetails = error.details.map(detail => ({
+        message: detail.message,
+        path: detail.path
+      }));
+
+      return res.status(400).json({
+        success: false,
+        message: 'Validation error',
+        errors: errorDetails
       });
-  
-      if (error) {
-        const errorDetails = error.details.map(detail => ({
-          message: detail.message,
-          path: detail.path
-        }));
-  
-        return res.status(400).json({
-          success: false,
-          message: 'Validation error',
-          errors: errorDetails
-        });
-      }
-  
-      next();
-    };
+    }
+
+    // Replace the validated part with the validated value (with defaults applied)
+    if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
+      req.body = value;
+    } else if (req.method === 'GET' || req.method === 'DELETE') {
+      req.query = value;
+    }
+
+    next();
   };
-  
-  export default validateRequest;
+};
+
+export default validateRequest;

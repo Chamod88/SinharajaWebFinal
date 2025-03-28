@@ -41,7 +41,6 @@ app.use(cors(corsOptions)); // CORS configuration
 app.use(express.json({ limit: "50mb" })); // Body parser for JSON
 app.use(express.urlencoded({ extended: false, limit: "50mb" })); // Body parser for forms
 app.use(cookieParser()); // Parse cookies
-app.use(bodyParser.json()); // Parse JSON bodies
 app.use(morgan("dev")); // HTTP request logger
 app.use(logger); // Custom request logger
 app.use(trimRequestBody); // Trim string values in request body
@@ -49,15 +48,6 @@ app.use(trimRequestBody); // Trim string values in request body
 // Apply rate limiting
 app.use(apiLimiter);
 
-// Base route
-// app.get('/', (req, res) => {
-//   res.json({
-//     success: true,
-//     message: 'Dome Villa Reservation API',
-//     version: '1.0.0',
-//     documentation: '/api-docs' // If you add swagger docs later
-//   });
-// });
 
 // API routes
 app.use("/api/reservations", reservationRoutes);
