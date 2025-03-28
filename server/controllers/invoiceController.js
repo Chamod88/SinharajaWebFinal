@@ -371,11 +371,11 @@ export const updateInvoice = asyncHandler(async (req, res) => {
             });
         }
 
-        console.log(
-            "Update invoice request body:",
-            JSON.stringify(req.body, null, 2)
-        );
-        console.log("reservationId type:", typeof req.body.reservationId);
+        // console.log(
+        //     "Update invoice request body:",
+        //     JSON.stringify(req.body, null, 2)
+        // );
+        // console.log("reservationId type:", typeof req.body.reservationId);
 
         // Don't allow updating paid invoices
         if (invoice.status === "paid" && req.body.status !== "paid") {

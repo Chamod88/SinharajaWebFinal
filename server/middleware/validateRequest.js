@@ -19,8 +19,8 @@ const validateRequest = (schema) => {
     }
 
     // Debug logging (remove in production)
-    console.log(`[Validation] ${req.method} ${req.originalUrl}`);
-    console.log('Data to validate:', JSON.stringify(dataToValidate, null, 2));
+    // console.log(`[Validation] ${req.method} ${req.originalUrl}`);
+    // console.log('Data to validate:', JSON.stringify(dataToValidate, null, 2));
 
     const { error, value } = schema.validate(dataToValidate, { 
       abortEarly: false,      // Return all errors, not just the first one
