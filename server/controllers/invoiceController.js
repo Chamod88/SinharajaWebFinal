@@ -8,6 +8,7 @@ import { fileURLToPath } from "url";
 import PDFDocument from "pdfkit-table";
 import nodemailer from "nodemailer";
 import { format, differenceInDays } from "date-fns";
+import invoiceTemplate from "../templates/invoices/invoiceTemplate.js";
 
 // Configure __dirname equivalent for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -537,6 +538,8 @@ export const markInvoiceAsPaid = asyncHandler(async (req, res) => {
  */
 export const generateInvoicePdf = asyncHandler(async (req, res) => {
     try {
+        console.log(`Starting PDF generation for invoice: ${req.params.id}`);
+
         const invoice = await Invoice.findById(req.params.id).populate(
             "reservationId",
             "reservationNumber checkInDate checkOutDate"
@@ -549,8 +552,10 @@ export const generateInvoicePdf = asyncHandler(async (req, res) => {
             });
         }
 
-        // Create a new PDF document
-        const doc = new PDFDocument({ margin: 50 });
+        console.log("Invoice found, generating PDF with premium template");
+
+        // Always use premium template
+        const templateName = "premium";
 
         // Set response headers for PDF download
         res.setHeader("Content-Type", "application/pdf");
@@ -559,208 +564,41 @@ export const generateInvoicePdf = asyncHandler(async (req, res) => {
             `inline; filename=invoice-${invoice.invoiceNumber}.pdf`
         );
 
+        // Create a new PDF document
+        const doc = new PDFDocument({ margin: 50 });
+
         // Pipe the PDF to the response
         doc.pipe(res);
 
-        // Add company logo
-        const logoPath = path.join(__dirname, "../public/images/logo.png");
-        if (fs.existsSync(logoPath)) {
-            doc.image(logoPath, 50, 45, { width: 150 });
-        }
-
-        // Add invoice title and number
-        doc.fontSize(20).text("INVOICE", 450, 50);
-        doc.fontSize(10).text(`Invoice #: ${invoice.invoiceNumber}`, 450, 80);
-        doc.text(
-            `Issue Date: ${format(
-                new Date(invoice.issueDate),
-                "MMMM dd, yyyy"
-            )}`,
-            450,
-            95
-        );
-        doc.text(
-            `Due Date: ${format(new Date(invoice.dueDate), "MMMM dd, yyyy")}`,
-            450,
-            110
-        );
-
-        // Add company info
-        doc.fontSize(14).text("Dome Villa Sinharaja", 50, 130);
-        doc.fontSize(10).text("123 Paradise Lane", 50, 150);
-        doc.text("Sinharaja Forest Reserve", 50, 165);
-        doc.text("Sri Lanka", 50, 180);
-        doc.text("Email: info@domevillasinharaja.com", 50, 195);
-        doc.text("Phone: +94 123 456 789", 50, 210);
-
-        // Add customer info
-        doc.fontSize(14).text("Bill To:", 50, 240);
-        doc.fontSize(10).text(invoice.customerName, 50, 260);
-        if (invoice.customerAddress)
-            doc.text(invoice.customerAddress, 50, 275, { width: 200 });
-        doc.text(`Email: ${invoice.customerEmail}`, 50, 305);
-        if (invoice.customerPhone)
-            doc.text(`Phone: ${invoice.customerPhone}`, 50, 320);
-
-        // Add reservation details
-        doc.fontSize(12).text("Reservation Details:", 350, 240);
-        doc.fontSize(9).text(
-            `Reservation #: ${invoice.reservationNumber || "N/A"}`,
-            350,
-            260
-        );
-
-        if (invoice.checkInDate) {
-            doc.text(
-                `Check-in: ${format(
-                    new Date(invoice.checkInDate),
-                    "MMMM dd, yyyy"
-                )}`,
-                350,
-                275
+        try {
+            // Generate PDF content using the template
+            await invoiceTemplate.generateInvoicePdf(
+                invoice,
+                templateName,
+                doc
             );
-        }
+            console.log("PDF content generated successfully");
+        } catch (templateError) {
+            console.error("Error in template generation:", templateError);
 
-        if (invoice.checkOutDate) {
-            doc.text(
-                `Check-out: ${format(
-                    new Date(invoice.checkOutDate),
-                    "MMMM dd, yyyy"
-                )}`,
-                350,
-                290
-            );
-        }
-
-        if (invoice.nights) {
-            doc.text(`Stay Duration: ${invoice.nights} nights`, 350, 305);
-        }
-
-        if (invoice.packageName) {
-            doc.text(`Package: ${invoice.packageName}`, 350, 320);
-        }
-
-        // Add invoice items
-        const invoiceTableTop = 350;
-
-        // Set up the invoice table
-        const table = {
-            headers: [
-                {
-                    label: "Description",
-                    property: "description",
-                    width: 250,
-                    align: "left",
-                },
-                {
-                    label: "Quantity",
-                    property: "quantity",
-                    width: 70,
-                    align: "center",
-                },
-                { label: "Rate", property: "rate", width: 100, align: "right" },
-                {
-                    label: "Amount",
-                    property: "amount",
-                    width: 100,
-                    align: "right",
-                },
-            ],
-            datas: invoice.items.map((item) => ({
-                description: item.description,
-                quantity: item.quantity,
-                rate: `$${item.rate.toFixed(2)}`,
-                amount: `$${item.amount.toFixed(2)}`,
-            })),
-        };
-
-        // Draw the table
-        await doc.table(table, {
-            prepareHeader: () => doc.font("Helvetica-Bold").fontSize(10),
-            prepareRow: () => doc.font("Helvetica").fontSize(10),
-        });
-
-        // Add totals
-        const tableBottom = doc.y + 20;
-
-        doc.fontSize(10).text("Subtotal:", 400, tableBottom);
-        doc.text(`$${invoice.subtotal.toFixed(2)}`, 520, tableBottom, {
-            align: "right",
-        });
-
-        if (invoice.taxRate > 0) {
-            doc.text(`Tax (${invoice.taxRate}%):`, 400, tableBottom + 15);
-            doc.text(
-                `$${invoice.taxAmount.toFixed(2)}`,
-                520,
-                tableBottom + 15,
-                { align: "right" }
-            );
-        }
-
-        if (invoice.discountAmount > 0) {
-            doc.text("Discount:", 400, tableBottom + 30);
-            doc.text(
-                `$${invoice.discountAmount.toFixed(2)}`,
-                520,
-                tableBottom + 30,
-                { align: "right" }
-            );
-        }
-
-        // Draw total line
-        doc.strokeColor("#000000")
-            .lineWidth(1)
-            .moveTo(400, tableBottom + 45)
-            .lineTo(520, tableBottom + 45)
-            .stroke();
-
-        // Add total
-        doc.font("Helvetica-Bold").text("Total:", 400, tableBottom + 55);
-        doc.text(`$${invoice.total.toFixed(2)}`, 520, tableBottom + 55, {
-            align: "right",
-        });
-
-        // Add payment status
-        doc.font("Helvetica")
-            .fontSize(10)
-            .text(
-                `Status: ${invoice.status.toUpperCase()}`,
-                50,
-                tableBottom + 20
+            // If template fails, create a basic fallback invoice
+            doc.fontSize(25).text("INVOICE", { align: "center" });
+            doc.moveDown();
+            doc.fontSize(15).text(`Invoice #: ${invoice.invoiceNumber}`);
+            doc.fontSize(15).text(`Customer: ${invoice.customerName}`);
+            doc.moveDown();
+            doc.text(`Amount: $${invoice.total.toFixed(2)}`);
+            doc.moveDown();
+            doc.fontSize(10).text(
+                "Error occurred with template, showing basic information only."
             );
 
-        if (invoice.status === "paid" && invoice.paymentDate) {
-            doc.text(
-                `Paid on: ${format(
-                    new Date(invoice.paymentDate),
-                    "MMMM dd, yyyy"
-                )}`,
-                50,
-                tableBottom + 35
-            );
-            doc.text(
-                `Payment Method: ${invoice.paymentMethod
-                    .replace(/([A-Z])/g, " $1")
-                    .trim()}`,
-                50,
-                tableBottom + 50
-            );
+            console.log("Fallback PDF content generated");
         }
-
-        // Add notes
-        if (invoice.notes) {
-            doc.moveDown(2);
-            doc.fontSize(10).font("Helvetica-Bold").text("Notes:");
-            doc.font("Helvetica").text(invoice.notes, { width: 500 });
-        }
-
-        // Add footer
-        const bottomOfPage = doc.page.height - 50;
-        doc.fontSize(8).text("Thank you for your business!", 50, bottomOfPage);
 
         // Finalize the PDF
         doc.end();
+        console.log("PDF document finalized and sent");
     } catch (error) {
         console.error("Error generating invoice PDF:", error);
 
@@ -774,11 +612,19 @@ export const generateInvoicePdf = asyncHandler(async (req, res) => {
                 });
             }
 
-            res.status(500).json({
+            // Send a more detailed error response in development
+            const errorResponse = {
                 success: false,
                 message: "Error generating invoice PDF",
                 error: error.message,
-            });
+            };
+
+            // Add stack trace in development
+            if (process.env.NODE_ENV === "development") {
+                errorResponse.stack = error.stack;
+            }
+
+            res.status(500).json(errorResponse);
         }
     }
 });

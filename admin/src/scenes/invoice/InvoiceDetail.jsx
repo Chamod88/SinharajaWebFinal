@@ -53,6 +53,7 @@ import {
   useMarkInvoiceAsPaidMutation,
   useSendInvoiceEmailMutation,
 } from "@/state/api"; // Update this import to match your API setup
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const InvoiceDetail = () => {
   const theme = useTheme();
@@ -207,7 +208,8 @@ const InvoiceDetail = () => {
 
   // Handle download PDF
   const handleDownloadPDF = () => {
-    window.open(`/api/invoices/${id}/pdf`, "_blank");
+    // Use the full URL to your backend server
+    window.open(`http://localhost:5000/api/invoices/${id}/pdf`, "_blank");
     handleMenuClose();
   };
 
