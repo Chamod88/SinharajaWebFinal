@@ -71,8 +71,6 @@ const statusOptions = [
     { label: "Draft", value: "draft" },
     { label: "Sent", value: "sent" },
     { label: "Paid", value: "paid" },
-    { label: "Overdue", value: "overdue" },
-    { label: "Cancelled", value: "cancelled" },
 ];
 
 const InvoiceList = () => {
@@ -402,8 +400,8 @@ const InvoiceList = () => {
             <Tabs
                 value={tabValue}
                 onChange={handleTabChange}
-                indicatorColor="primary"
-                textColor="primary"
+                indicatorColor="secondary"
+                textColor="secondary"
                 sx={{
                     borderBottom: 1,
                     borderColor: "divider",
