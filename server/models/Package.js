@@ -45,10 +45,6 @@ const PackageSchema = new Schema(
       type: Boolean,
       default: false
     },
-    sortOrder: {
-      type: Number,
-      default: 0
-    },
     createdBy: {
       type: String,
       default: 'system'

@@ -8,6 +8,7 @@ import bodyParser from "body-parser";
 import cookieParser from "cookie-parser";
 import path from "path";
 import { fileURLToPath } from "url";
+import uploadRoutes from './routes/uploadRoutes.js';
 
 // Import the DB connection function
 import connectDB from "./config/db.js";
@@ -54,6 +55,7 @@ app.use("/api/reservations", reservationRoutes);
 app.use("/api/availability", availabilityRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/packages", packageRoutes);
+app.use('/api/upload', uploadRoutes); 
 
 // Serve static assets in production
 if (process.env.NODE_ENV === "production") {

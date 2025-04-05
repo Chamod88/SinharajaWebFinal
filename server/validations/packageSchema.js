@@ -18,6 +18,5 @@ export const packageSchema = Joi.object({
   includes: Joi.array().items(Joi.string()).default([]),
   imageUrl: Joi.string().allow('').optional(),
   isActive: Joi.boolean().default(true),
-  isPopular: Joi.boolean().default(false),
-  sortOrder: Joi.number().integer().default(0)
+  isPopular: Joi.boolean().default(false)
 });

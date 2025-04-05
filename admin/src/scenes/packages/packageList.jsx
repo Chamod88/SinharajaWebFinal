@@ -34,6 +34,7 @@ import {
     Cancel,
     Star,
     StarBorder,
+    ImageNotSupported,
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
@@ -42,7 +43,7 @@ import {
     useGetPackagesQuery,
     useDeletePackageMutation,
     useTogglePackageStatusMutation,
-} from "@/state/api"; // Update this import to match your API setup
+} from "@/state/api";
 
 const PackageList = () => {
     const theme = useTheme();
@@ -65,9 +66,10 @@ const PackageList = () => {
         severity: "success",
     });
 
-    // Fetch packages data
+    // Fetch packages data with sorting options
     const { data, isLoading, refetch } = useGetPackagesQuery({
         active: showInactive ? undefined : true,
+        sort: 'popular', // Sort by popular first, then creation date
     });
 
     // API mutations
@@ -170,6 +172,26 @@ const PackageList = () => {
         }).format(amount);
     };
 
+    // Format price type for display
+    const formatPriceType = (priceType) => {
+        switch (priceType) {
+            case "perNight":
+                return "night";
+            case "perStay":
+                return "stay";
+            case "perPerson":
+                return "person";
+            default:
+                return priceType;
+        }
+    };
+
+    // Handle image error
+    const handleImageError = (e) => {
+        e.target.onerror = null;
+        e.target.src = "https://source.unsplash.com/random?villa";
+    };
+
     return (
         <Box m="1.5rem 2.5rem">
             <FlexBetween mb={2}>
@@ -185,7 +207,7 @@ const PackageList = () => {
                                 onChange={(e) =>
                                     setShowInactive(e.target.checked)
                                 }
-                                color="primary"
+                                color="secondary"
                             />
                         }
                         label="Show Inactive"
@@ -196,6 +218,13 @@ const PackageList = () => {
                         color="secondary"
                         startIcon={<Add />}
                         onClick={handleCreatePackage}
+                        sx={{
+                            backgroundColor: theme.palette.secondary.main,
+                            color: theme.palette.mode === "dark" ? theme.palette.grey[0] : theme.palette.grey[900],
+                            '&:hover': {
+                                backgroundColor: theme.palette.secondary[400],
+                            },
+                        }}
                     >
                         Add Package
                     </Button>
@@ -205,19 +234,41 @@ const PackageList = () => {
             {/* Packages Grid */}
             {isLoading ? (
                 <Box display="flex" justifyContent="center" my={5}>
-                    <CircularProgress />
+                    <CircularProgress color="secondary" />
                 </Box>
             ) : !data || !data.data || data.data.length === 0 ? (
-                <Paper sx={{ p: 3, textAlign: "center" }}>
+                <Paper 
+                    sx={{ 
+                        p: 3, 
+                        textAlign: "center", 
+                        bgcolor: theme.palette.background.alt,
+                        borderRadius: 2
+                    }}
+                >
+                    <ImageNotSupported 
+                        sx={{ 
+                            fontSize: 60, 
+                            color: theme.palette.secondary.main, 
+                            opacity: 0.6, 
+                            mb: 2 
+                        }} 
+                    />
                     <Typography variant="h6" color="textSecondary" gutterBottom>
                         No packages found
                     </Typography>
                     <Button
                         variant="contained"
-                        color="primary"
+                        color="secondary"
                         startIcon={<Add />}
                         onClick={handleCreatePackage}
-                        sx={{ mt: 2 }}
+                        sx={{ 
+                            mt: 2,
+                            backgroundColor: theme.palette.secondary.main,
+                            color: theme.palette.mode === "dark" ? theme.palette.grey[0] : theme.palette.grey[900],
+                            '&:hover': {
+                                backgroundColor: theme.palette.secondary[400],
+                            },
+                        }}
                     >
                         Add Your First Package
                     </Button>
@@ -233,6 +284,16 @@ const PackageList = () => {
                                     flexDirection: "column",
                                     position: "relative",
                                     opacity: packageItem.isActive ? 1 : 0.7,
+                                    transition: "all 0.3s ease",
+                                    "&:hover": {
+                                        boxShadow: 6,
+                                        transform: "translateY(-5px)",
+                                    },
+                                    ...(packageItem.isPopular && {
+                                        border: `2px solid ${theme.palette.secondary.main}`,
+                                    }),
+                                    borderRadius: 2,
+                                    overflow: "hidden",
                                 }}
                             >
                                 {/* Status Indicator */}
@@ -262,7 +323,7 @@ const PackageList = () => {
                                         <Chip
                                             icon={<Star fontSize="small" />}
                                             label="Popular"
-                                            color="warning"
+                                            color="secondary"
                                             size="small"
                                         />
                                     )}
@@ -289,22 +350,37 @@ const PackageList = () => {
                                 </IconButton>
 
                                 {/* Package Image */}
-                                <CardMedia
-                                    component="img"
-                                    height="140"
-                                    image={
-                                        packageItem.imageUrl ||
-                                        "https://source.unsplash.com/random?villa"
-                                    }
-                                    alt={packageItem.title}
-                                />
+                                <Box sx={{ position: "relative", height: 180 }}>
+                                    <CardMedia
+                                        component="img"
+                                        sx={{
+                                            height: "100%",
+                                            objectFit: "cover",
+                                        }}
+                                        image={packageItem.imageUrl || "https://source.unsplash.com/random?villa"}
+                                        alt={packageItem.title}
+                                        onError={handleImageError}
+                                    />
+                                    <Box
+                                        sx={{
+                                            position: "absolute",
+                                            bottom: 0,
+                                            left: 0,
+                                            right: 0,
+                                            background: "linear-gradient(transparent, rgba(0,0,0,0.7))",
+                                            height: "50%",
+                                        }}
+                                    />
+                                </Box>
 
-                                <CardContent sx={{ flexGrow: 1 }}>
+                                <CardContent sx={{ flexGrow: 1, p: 2 }}>
                                     <Typography
                                         gutterBottom
                                         variant="h5"
                                         component="div"
                                         fontWeight="bold"
+                                        noWrap
+                                        sx={{ mb: 0.5 }}
                                     >
                                         {packageItem.title}
                                     </Typography>
@@ -318,7 +394,7 @@ const PackageList = () => {
                                     >
                                         <Typography
                                             variant="h6"
-                                            color="primary"
+                                            color="secondary"
                                             component="span"
                                             fontWeight="bold"
                                         >
@@ -330,14 +406,7 @@ const PackageList = () => {
                                             component="span"
                                             sx={{ ml: 0.5 }}
                                         >
-                                            /
-                                            {packageItem.priceType ===
-                                            "perNight"
-                                                ? "night"
-                                                : packageItem.priceType ===
-                                                  "perStay"
-                                                ? "stay"
-                                                : "person"}
+                                            /{formatPriceType(packageItem.priceType)}
                                         </Typography>
                                     </Box>
 
@@ -352,6 +421,7 @@ const PackageList = () => {
                                                 display: "-webkit-box",
                                                 WebkitLineClamp: 3,
                                                 WebkitBoxOrient: "vertical",
+                                                height: "4.5em", // Approximately 3 lines
                                             }}
                                         >
                                             {packageItem.description}
@@ -363,22 +433,44 @@ const PackageList = () => {
                                     <Typography
                                         variant="subtitle2"
                                         gutterBottom
+                                        sx={{ fontWeight: 'bold' }}
                                     >
                                         Includes:
                                     </Typography>
 
                                     {packageItem.includes &&
                                     packageItem.includes.length > 0 ? (
-                                        <Box sx={{ mt: 1 }}>
+                                        <Box 
+                                            sx={{ 
+                                                mt: 1,
+                                                maxHeight: "80px",
+                                                overflow: "auto",
+                                                scrollbarWidth: "thin",
+                                                "&::-webkit-scrollbar": {
+                                                    width: "4px",
+                                                },
+                                                "&::-webkit-scrollbar-thumb": {
+                                                    backgroundColor: theme.palette.mode === "dark" ? 
+                                                        "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)",
+                                                    borderRadius: "10px",
+                                                }
+                                            }}
+                                        >
                                             {packageItem.includes.map(
                                                 (item, index) => (
                                                     <Chip
                                                         key={index}
                                                         label={item}
                                                         size="small"
+                                                        color="default"
+                                                        variant="outlined"
                                                         sx={{
                                                             mr: 0.5,
                                                             mb: 0.5,
+                                                            borderColor: theme.palette.secondary.main,
+                                                            "& .MuiChip-label": {
+                                                                fontSize: "0.75rem",
+                                                            }
                                                         }}
                                                     />
                                                 )
@@ -389,7 +481,7 @@ const PackageList = () => {
                                             variant="body2"
                                             color="text.secondary"
                                         >
-                                            No inclusions specified
+                                            No includes specified
                                         </Typography>
                                     )}
                                 </CardContent>
@@ -402,14 +494,19 @@ const PackageList = () => {
                                         display: "flex",
                                         justifyContent: "space-between",
                                         alignItems: "center",
+                                        bgcolor: theme.palette.background.alt,
                                     }}
                                 >
                                     <Button
                                         size="small"
+                                        color="secondary"
                                         startIcon={<Edit />}
                                         onClick={() => {
                                             setSelectedPackage(packageItem);
                                             handleEditPackage();
+                                        }}
+                                        sx={{
+                                            color: theme.palette.secondary.main,
                                         }}
                                     >
                                         Edit
@@ -454,7 +551,7 @@ const PackageList = () => {
                 onClose={handleMenuClose}
             >
                 <MenuItem onClick={handleEditPackage}>
-                    <Edit fontSize="small" sx={{ mr: 1 }} />
+                    <Edit fontSize="small" sx={{ mr: 1, color: theme.palette.secondary.main }} />
                     Edit Package
                 </MenuItem>
                 <MenuItem
@@ -492,7 +589,16 @@ const PackageList = () => {
             </Menu>
 
             {/* Delete Confirmation Dialog */}
-            <Dialog open={deleteDialogOpen} onClose={handleDeleteDialogClose}>
+            <Dialog 
+                open={deleteDialogOpen} 
+                onClose={handleDeleteDialogClose}
+                PaperProps={{
+                    sx: {
+                        bgcolor: theme.palette.background.alt,
+                        borderRadius: 2,
+                    }
+                }}
+            >
                 <DialogTitle>Delete Package</DialogTitle>
                 <DialogContent>
                     <DialogContentText>
@@ -501,7 +607,10 @@ const PackageList = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleDeleteDialogClose} color="primary">
+                    <Button 
+                        onClick={handleDeleteDialogClose} 
+                        color="inherit"
+                    >
                         Cancel
                     </Button>
                     <Button

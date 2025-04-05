@@ -9,7 +9,7 @@ import Package from "../models/Package.js";
  */
 export const getPackages = asyncHandler(async (req, res) => {
   // Extract query parameters
-  const { active, popular, sort = 'sortOrder' } = req.query;
+  const { active, popular, sort = 'createdAt' } = req.query;
   
   // Build query
   const query = {};
@@ -25,7 +25,7 @@ export const getPackages = asyncHandler(async (req, res) => {
   }
   
   // Determine sort order
-  let sortOptions = { sortOrder: 1 }; // Default sort by sortOrder
+  let sortOptions = { createdAt: -1 }; // Default sort by newest first
   if (sort === 'price') {
     sortOptions = { price: 1 };
   } else if (sort === '-price') {
@@ -34,6 +34,9 @@ export const getPackages = asyncHandler(async (req, res) => {
     sortOptions = { title: 1 };
   } else if (sort === '-title') {
     sortOptions = { title: -1 };
+  } else if (sort === 'popular') {
+    // Sort popular packages first
+    sortOptions = { isPopular: -1, createdAt: -1 };
   }
   
   try {
