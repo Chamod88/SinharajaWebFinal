@@ -18,14 +18,17 @@ const validateRequest = (schema) => {
       dataToValidate = req.query;
     }
 
-    // Debug logging (remove in production)
-    // console.log(`[Validation] ${req.method} ${req.originalUrl}`);
-    // console.log('Data to validate:', JSON.stringify(dataToValidate, null, 2));
+    // Debug logging in development
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`[Validation] ${req.method} ${req.originalUrl}`);
+      console.log('Data to validate:', JSON.stringify(dataToValidate, null, 2));
+    }
 
     const { error, value } = schema.validate(dataToValidate, { 
       abortEarly: false,      // Return all errors, not just the first one
       allowUnknown: true,     // Allow unknown fields
-      stripUnknown: false     // Don't remove unknown fields
+      stripUnknown: false,    // Don't remove unknown fields
+      convert: true           // CRITICAL: Allow type conversion (e.g., string -> number, string -> date)
     });
 
     if (error) {
@@ -33,6 +36,12 @@ const validateRequest = (schema) => {
         message: detail.message,
         path: detail.path
       }));
+
+      // More detailed logging in development
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[Validation Error]', errorDetails);
+        console.log('Received data:', dataToValidate);
+      }
 
       return res.status(400).json({
         success: false,

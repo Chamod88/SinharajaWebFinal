@@ -160,16 +160,25 @@ const NewReservation = () => {
     };
 
     const handleDateChange = (name) => (newDate) => {
+        // Make sure we have a valid date
+        if (!newDate || isNaN(new Date(newDate).getTime())) {
+            console.warn(`Invalid date provided for ${name}:`, newDate);
+            return;
+        }
+        
+        // Ensure we're working with a Date object
+        const dateObj = newDate instanceof Date ? newDate : new Date(newDate);
+        
         setReservationData((prev) => ({
             ...prev,
-            [name]: newDate,
+            [name]: dateObj
         }));
-
+    
         // If check-in date changes and is after check-out, update check-out
-        if (name === "checkInDate" && newDate > reservationData.checkOutDate) {
+        if (name === "checkInDate" && dateObj > reservationData.checkOutDate) {
             setReservationData((prev) => ({
                 ...prev,
-                checkOutDate: addDays(newDate, 1),
+                checkOutDate: addDays(dateObj, 1),
             }));
         }
     };
@@ -240,13 +249,40 @@ const NewReservation = () => {
 
     const handleSubmit = async () => {
         try {
+            // Create a formatted copy of the data with proper types
+            const formattedData = {
+                ...reservationData,
+                // Convert Date objects to ISO strings
+                checkInDate: reservationData.checkInDate instanceof Date 
+                    ? reservationData.checkInDate.toISOString() 
+                    : reservationData.checkInDate,
+                checkOutDate: reservationData.checkOutDate instanceof Date 
+                    ? reservationData.checkOutDate.toISOString() 
+                    : reservationData.checkOutDate,
+                
+                // Ensure numeric fields are numbers
+                adults: parseInt(reservationData.adults) || 1,
+                children: parseInt(reservationData.children) || 0,
+                
+                // Ensure addOns is an array
+                addOns: Array.isArray(reservationData.addOns) 
+                    ? reservationData.addOns 
+                    : (reservationData.addOns ? [reservationData.addOns] : []),
+                
+                // Ensure boolean values
+                advancePaymentDone: Boolean(reservationData.advancePaymentDone)
+            };
+            
+            // Log the formatted data (helpful for debugging)
+            console.log("Submitting reservation data:", formattedData);
+            
             if (isEditMode) {
                 // Update existing reservation
                 const response = await updateReservation({
                     id, // Add the ID for the update endpoint
-                    ...reservationData
+                    ...formattedData
                 }).unwrap();
-
+    
                 setNotification({
                     open: true,
                     message: "Reservation updated successfully!",
@@ -257,23 +293,29 @@ const NewReservation = () => {
                 setTimeout(() => navigate(`/reservations/${id}`), 1500);
             } else {
                 // Create new reservation
-                const response = await createReservation(reservationData).unwrap();
-
+                const response = await createReservation(formattedData).unwrap();
+    
                 setNotification({
                     open: true,
                     message: "Reservation created successfully!",
                     severity: "success",
                 });
-
+    
                 // Reset form after successful submission
                 setReservationData(initialFormState);
                 setActiveStep(0);
             }
         } catch (error) {
             console.error("Reservation operation error:", error);
+            
+            // Enhanced error message handling
+            const errorMsg = error.data?.errors 
+                ? `Validation errors: ${error.data.errors.map(e => e.message).join(', ')}` 
+                : error.data?.message || `Failed to ${isEditMode ? 'update' : 'create'} reservation`;
+            
             setNotification({
                 open: true,
-                message: error.data?.message || `Failed to ${isEditMode ? 'update' : 'create'} reservation`,
+                message: errorMsg,
                 severity: "error",
             });
         }
