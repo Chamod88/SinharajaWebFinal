@@ -9,6 +9,7 @@ import cookieParser from "cookie-parser";
 import path from "path";
 import { fileURLToPath } from "url";
 import uploadRoutes from './routes/uploadRoutes.js';
+import addOnRoutes from './routes/addOnRoutes.js'; // Import the add-on routes
 
 // Import the DB connection function
 import connectDB from "./config/db.js";
@@ -56,6 +57,8 @@ app.use("/api/availability", availabilityRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/packages", packageRoutes);
 app.use('/api/upload', uploadRoutes); 
+app.use("/api/addons", addOnRoutes);
+
 
 // Serve static assets in production
 if (process.env.NODE_ENV === "production") {
