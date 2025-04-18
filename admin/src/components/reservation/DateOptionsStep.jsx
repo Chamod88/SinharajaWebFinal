@@ -13,6 +13,7 @@ import {
 } from "@mui/icons-material";
 import { format, addDays, differenceInDays } from "date-fns";
 import FlexBetween from "@/components/FlexBetween";
+import TimeInput from "./TimeInput"; // Import the new TimeInput component
 
 const DatesOptionsStep = ({ 
   reservationData, 
@@ -24,7 +25,7 @@ const DatesOptionsStep = ({
 
   return (
     <Grid container spacing={3}>
-      <Grid item xs={12} sm={6}>
+      <Grid item xs={12} sm={6} md={3}>
         <TextField
           fullWidth
           required
@@ -44,7 +45,17 @@ const DatesOptionsStep = ({
           }}
         />
       </Grid>
-      <Grid item xs={12} sm={6}>
+      
+      <Grid item xs={12} sm={6} md={3}>
+        <TimeInput
+          label="Check-in Time"
+          name="checkInTime"
+          value={reservationData.checkInTime || "14:00"}
+          onChange={handleChange}
+        />
+      </Grid>
+      
+      <Grid item xs={12} sm={6} md={3}>
         <TextField
           fullWidth
           required
@@ -62,6 +73,15 @@ const DatesOptionsStep = ({
           inputProps={{
             min: format(addDays(reservationData.checkInDate, 1), 'yyyy-MM-dd')
           }}
+        />
+      </Grid>
+      
+      <Grid item xs={12} sm={6} md={3}>
+        <TimeInput
+          label="Check-out Time"
+          name="checkOutTime"
+          value={reservationData.checkOutTime || "12:00"}
+          onChange={handleChange}
         />
       </Grid>
       
@@ -123,19 +143,19 @@ const DatesOptionsStep = ({
         <Paper sx={{ p: 2, bgcolor: theme.palette.background.alt }}>
           <Typography variant="h6" gutterBottom>Stay Summary</Typography>
           <Grid container spacing={2}>
-            <Grid item xs={6}>
+            <Grid item xs={6} md={3}>
               <Typography variant="body2">Check-in</Typography>
               <Typography variant="body1" fontWeight="bold">
-                {format(reservationData.checkInDate, 'MMM dd, yyyy')}
+                {format(reservationData.checkInDate, 'MMM dd, yyyy')} at {reservationData.checkInTime || "14:00"}
               </Typography>
             </Grid>
-            <Grid item xs={6}>
+            <Grid item xs={6} md={3}>
               <Typography variant="body2">Check-out</Typography>
               <Typography variant="body1" fontWeight="bold">
-                {format(reservationData.checkOutDate, 'MMM dd, yyyy')}
+                {format(reservationData.checkOutDate, 'MMM dd, yyyy')} at {reservationData.checkOutTime || "12:00"}
               </Typography>
             </Grid>
-            <Grid item xs={6}>
+            <Grid item xs={6} md={3}>
               <Typography variant="body2">Nights</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {differenceInDays(
@@ -144,7 +164,7 @@ const DatesOptionsStep = ({
                 )}
               </Typography>
             </Grid>
-            <Grid item xs={6}>
+            <Grid item xs={6} md={3}>
               <Typography variant="body2">Guests</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {reservationData.adults + reservationData.children} 

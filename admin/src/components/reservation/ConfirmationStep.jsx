@@ -62,26 +62,32 @@ const ConfirmationStep = ({
               <Divider sx={{ my: 1 }} />
             </Grid>
             
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <Typography variant="body2">Check-in Date</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {format(reservationData.checkInDate, 'MMM dd, yyyy')}
               </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Time: {reservationData.checkInTime || "14:00"}
+              </Typography>
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
               <Typography variant="body2">Check-out Date</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {format(reservationData.checkOutDate, 'MMM dd, yyyy')}
               </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Time: {reservationData.checkOutTime || "12:00"}
+              </Typography>
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={2}>
               <Typography variant="body2">Nights</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {nights}
               </Typography>
             </Grid>
             
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={4}>
               <Typography variant="body2">Guests</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {reservationData.adults + reservationData.children} 
