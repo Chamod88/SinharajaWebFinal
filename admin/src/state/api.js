@@ -173,11 +173,54 @@ export const api = createApi({
         }),
 
         // AddOn endpoints
+        // AddOn endpoints
         getAddOns: build.query({
-            query: () => "api/addons",
+            query: ({ active } = {}) => {
+                const params = {};
+                if (active !== undefined) params.active = active;
+
+                return {
+                    url: "api/addons",
+                    method: "GET",
+                    params,
+                };
+            },
             providesTags: ["AddOns"],
         }),
-
+        getAddOn: build.query({
+            query: (id) => `api/addons/${id}`,
+            providesTags: ["AddOns"],
+        }),
+        createAddOn: build.mutation({
+            query: (addOnData) => ({
+                url: "api/addons",
+                method: "POST",
+                body: addOnData,
+            }),
+            invalidatesTags: ["AddOns"],
+        }),
+        updateAddOn: build.mutation({
+            query: ({ id, ...addOnData }) => ({
+                url: `api/addons/${id}`,
+                method: "PATCH",
+                body: addOnData,
+            }),
+            invalidatesTags: ["AddOns"],
+        }),
+        deleteAddOn: build.mutation({
+            query: (id) => ({
+                url: `api/addons/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["AddOns"],
+        }),
+        toggleAddOnStatus: build.mutation({
+            query: (id) => ({
+                url: `api/addons/${id}/toggle-status`,
+                method: "PATCH",
+            }),
+            invalidatesTags: ["AddOns"],
+        }),
         // Invoice endpoints
         getInvoices: build.query({
             query: ({
@@ -293,6 +336,10 @@ export const {
     useDeletePackageMutation,
     useTogglePackageStatusMutation,
     useGetAddOnsQuery,
+    useCreateAddOnMutation,
+    useUpdateAddOnMutation,
+    useDeleteAddOnMutation,
+    useToggleAddOnStatusMutation,
     useGetInvoicesQuery,
     useGetInvoiceQuery,
     useCreateInvoiceMutation,

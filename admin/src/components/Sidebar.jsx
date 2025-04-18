@@ -103,7 +103,7 @@ const navSections = [
             {
                 text: "Manage Add-ons",
                 icon: <TrendingUpOutlined />,
-                path: "addons",
+                path: "add-ons",
             },
         ],
     },

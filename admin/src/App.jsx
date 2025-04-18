@@ -16,6 +16,7 @@ import InvoiceDetail from "./scenes/invoice/InvoiceDetail";
 import CreateInvoice from "./scenes/invoice/CreateInvoice";
 import PackageList from "./scenes/packages/packageList";
 import PackageForm from "./scenes/packages/packageForm";
+import AddOnList from "./scenes/AddOn/AddOnList";
 
 function App() {
     const mode = useSelector((state) => state.global.mode);
@@ -77,6 +78,12 @@ function App() {
                             <Route
                                 path="/edit-package/:id"
                                 element={<PackageForm />}
+                            />
+                            <Route path="/add-ons" element={<AddOnList />} 
+                            />
+                            <Route
+                                path="/new-add-on"
+                                element={<AddOnList />}
                             />
                         </Route>
                     </Routes>
