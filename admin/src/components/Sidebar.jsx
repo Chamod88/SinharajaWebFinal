@@ -292,33 +292,34 @@ const Sidebar = ({
                                                                 pl: section.header
                                                                     ? 4
                                                                     : 3,
-                                                                "&.Mui-selected":
-                                                                    {
-                                                                        backgroundColor:
-                                                                            theme
-                                                                                .palette
-                                                                                .secondary[300],
+                                                                "&.Mui-selected": {
+                                                                    backgroundColor:
+                                                                        theme.palette.secondary[300],
+                                                                    color: theme.palette.primary[600],
+                                                                    "&:hover": {
+                                                                        backgroundColor: theme.palette.secondary[300],
+                                                                        color: theme.palette.primary[600],
                                                                     },
-                                                                backgroundColor:
-                                                                    "transparent",
+                                                                },
+                                                                "&:hover": {
+                                                                    backgroundColor: isActive 
+                                                                        ? theme.palette.secondary[300]
+                                                                        : theme.palette.secondary[100] + "20",
+                                                                    color: isActive
+                                                                        ? theme.palette.primary[600]
+                                                                        : theme.palette.secondary[100],
+                                                                },
                                                                 color: isActive
-                                                                    ? theme
-                                                                          .palette
-                                                                          .primary[600]
-                                                                    : theme
-                                                                          .palette
-                                                                          .secondary[200],
+                                                                    ? theme.palette.primary[600]
+                                                                    : theme.palette.secondary[200],
                                                             }}
                                                         >
                                                             <ListItemIcon
                                                                 sx={{
                                                                     color: isActive
-                                                                        ? theme
-                                                                              .palette
-                                                                              .primary[600]
-                                                                        : theme
-                                                                              .palette
-                                                                              .secondary[200],
+                                                                        ? theme.palette.primary[600]
+                                                                        : theme.palette.secondary[200],
+                                                                    minWidth: "36px", // Make icons more compact
                                                                 }}
                                                             >
                                                                 {item.icon}
