@@ -36,6 +36,19 @@ export const createReservationSchema = Joi.object({
             "date.greater": "Check-out date must be after check-in date",
             "any.required": "Check-out date is required",
         }),
+    // Add validation for time fields
+    checkInTime: Joi.string()
+        .pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)
+        .default("14:00")
+        .messages({
+            "string.pattern.base": "Check-in time must be in 24-hour format (HH:MM)",
+        }),
+    checkOutTime: Joi.string()
+        .pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)
+        .default("12:00")
+        .messages({
+            "string.pattern.base": "Check-out time must be in 24-hour format (HH:MM)",
+        }),
     adults: Joi.number().integer().min(1).max(6).default(1).messages({
         "number.min": "At least 1 adult is required",
         "number.max": "Maximum 6 adults allowed",

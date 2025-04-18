@@ -59,6 +59,26 @@ const ReservationSchema = new Schema(
       type: Date,
       required: [true, 'Check-out date is required']
     },
+    checkInTime: {
+      type: String,
+      default: "14:00", // Default check-in at 2:00 PM
+      validate: {
+        validator: function(v) {
+          return /^([01]\d|2[0-3]):([0-5]\d)$/.test(v); // HH:MM format
+        },
+        message: props => `${props.value} is not a valid time format. Use HH:MM (24-hour format).`
+      }
+    },
+    checkOutTime: {
+      type: String,
+      default: "12:00", // Default check-out at 12:00 PM
+      validate: {
+        validator: function(v) {
+          return /^([01]\d|2[0-3]):([0-5]\d)$/.test(v); // HH:MM format
+        },
+        message: props => `${props.value} is not a valid time format. Use HH:MM (24-hour format).`
+      }
+    },
     adults: {
       type: Number,
       required: true,
