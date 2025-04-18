@@ -41,13 +41,15 @@ export const createReservationSchema = Joi.object({
         .pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)
         .default("14:00")
         .messages({
-            "string.pattern.base": "Check-in time must be in 24-hour format (HH:MM)",
+            "string.pattern.base":
+                "Check-in time must be in 24-hour format (HH:MM)",
         }),
     checkOutTime: Joi.string()
         .pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)
         .default("12:00")
         .messages({
-            "string.pattern.base": "Check-out time must be in 24-hour format (HH:MM)",
+            "string.pattern.base":
+                "Check-out time must be in 24-hour format (HH:MM)",
         }),
     adults: Joi.number().integer().min(1).max(6).default(1).messages({
         "number.min": "At least 1 adult is required",
@@ -65,42 +67,45 @@ export const createReservationSchema = Joi.object({
 
 // Update reservation validation schema
 export const updateReservationSchema = Joi.object({
-    params: Joi.object({
-        id: Joi.string().required().messages({
-            "string.empty": "Reservation ID is required",
-        }),
-    }).required(),
-    body: Joi.object({
-        firstName: Joi.string().trim().min(2).max(50),
-        lastName: Joi.string().trim().min(2).max(50),
-        email: Joi.string().trim().email(),
-        phone: Joi.string().trim(),
-        idType: Joi.string().valid("passport", "drivingLicense", "nationalId"),
-        idNumber: Joi.string().trim().allow(""),
-        address: Joi.string().trim().allow(""),
-        checkInDate: Joi.date(),
-        checkOutDate: Joi.date().when("checkInDate", {
-            is: Joi.exist(),
-            then: Joi.date().greater(Joi.ref("checkInDate")),
-            otherwise: Joi.date(),
-        }),
-        adults: Joi.number().integer().min(1).max(6),
-        children: Joi.number().integer().min(0).max(4),
-        specialRequests: Joi.string().trim().allow(""),
-        packageId: Joi.string(),
-        addOns: Joi.array().items(Joi.string()),
-        status: Joi.string().valid(
-            "pending",
-            "confirmed",
-            "checkedIn",
-            "checkedOut",
-            "cancelled"
-        ),
-        advancePaymentDone: Joi.boolean(),
-    })
-        .min(1)
-        .required()
+    firstName: Joi.string().trim().min(2).max(50),
+    lastName: Joi.string().trim().min(2).max(50),
+    email: Joi.string().trim().email(),
+    phone: Joi.string().trim(),
+    idType: Joi.string().valid("passport", "drivingLicense", "nationalId"),
+    idNumber: Joi.string().trim().allow(""),
+    address: Joi.string().trim().allow(""),
+    checkInDate: Joi.date(),
+    checkOutDate: Joi.date().when("checkInDate", {
+        is: Joi.exist(),
+        then: Joi.date().greater(Joi.ref("checkInDate")),
+        otherwise: Joi.date(),
+    }),
+    // Include time fields in the update schema
+    checkInTime: Joi.string()
+        .pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)
         .messages({
-            "object.min": "At least one field is required for update",
+            "string.pattern.base": "Check-in time must be in 24-hour format (HH:MM)",
         }),
+    checkOutTime: Joi.string()
+        .pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)
+        .messages({
+            "string.pattern.base": "Check-out time must be in 24-hour format (HH:MM)",
+        }),
+    adults: Joi.number().integer().min(1).max(6),
+    children: Joi.number().integer().min(0).max(4),
+    specialRequests: Joi.string().trim().allow(""),
+    packageId: Joi.string(),
+    addOns: Joi.array().items(Joi.string()),
+    status: Joi.string().valid(
+        "pending",
+        "confirmed",
+        "checkedIn",
+        "checkedOut",
+        "cancelled"
+    ),
+    advancePaymentDone: Joi.boolean(),
+})
+.min(1)
+.messages({
+    "object.min": "At least one field is required for update",
 });

@@ -2,6 +2,7 @@
 import Reservation from "../models/Reservation.js";
 import asyncHandler from "../middleware/asyncHandler.js";
 import { calculateTotalAmount } from "../utils/calculateTotalAmount.js";
+import { isSameDay } from "date-fns";
 
 /**
  * @desc    Create a new reservation
