@@ -8,15 +8,22 @@ import {
     format,
     isSameDay,
     parseISO,
+    differenceInMinutes,
+    parse,
 } from "date-fns";
 
 /**
- * @desc    Check availability for a date range
+ * @desc    Check availability for a date range with time options
  * @route   POST /api/availability/check
  * @access  Public
  */
 export const checkAvailability = asyncHandler(async (req, res) => {
-    const { checkInDate, checkOutDate } = req.body;
+    const { 
+        checkInDate, 
+        checkOutDate, 
+        checkInTime = "14:00",  // Default check-in time
+        checkOutTime = "12:00"  // Default check-out time
+    } = req.body;
 
     // Parse dates
     const startDate = new Date(checkInDate);
@@ -28,6 +35,22 @@ export const checkAvailability = asyncHandler(async (req, res) => {
             success: false,
             message: "Check-out date must be after check-in date",
         });
+    }
+
+    // Time validation for same-day bookings
+    if (isSameDay(startDate, endDate)) {
+        const inTimeParts = checkInTime.split(":").map(Number);
+        const outTimeParts = checkOutTime.split(":").map(Number);
+
+        const inTimeMinutes = inTimeParts[0] * 60 + inTimeParts[1];
+        const outTimeMinutes = outTimeParts[0] * 60 + outTimeParts[1];
+
+        if (outTimeMinutes <= inTimeMinutes) {
+            return res.status(400).json({
+                success: false,
+                message: "For same-day bookings, check-out time must be after check-in time",
+            });
+        }
     }
 
     try {
@@ -53,6 +76,43 @@ export const checkAvailability = asyncHandler(async (req, res) => {
             ],
         }).lean();
 
+        // For time-specific check
+        const timeConflicts = [];
+        
+        // Check for time conflicts on same day checkins/checkouts
+        for (const existing of existingReservations) {
+            // Check if this is a same-day check-in/check-out conflict
+            if (isSameDay(startDate, new Date(existing.checkOutDate))) {
+                // Existing reservation check-out day is same as new check-in day
+                // Compare times: new check-in time must be after existing check-out time
+                const existingCheckOutTime = existing.checkOutTime || "12:00";
+                
+                if (compareTimeStrings(checkInTime, existingCheckOutTime) <= 0) {
+                    timeConflicts.push({
+                        date: format(startDate, "yyyy-MM-dd"),
+                        conflictType: "checkInConflict",
+                        message: `Check-in time (${checkInTime}) is before previous guest's check-out time (${existingCheckOutTime})`,
+                        reservationNumber: existing.reservationNumber
+                    });
+                }
+            }
+            
+            if (isSameDay(endDate, new Date(existing.checkInDate))) {
+                // Existing reservation check-in day is same as new check-out day
+                // Compare times: new check-out time must be before existing check-in time
+                const existingCheckInTime = existing.checkInTime || "14:00";
+                
+                if (compareTimeStrings(checkOutTime, existingCheckInTime) >= 0) {
+                    timeConflicts.push({
+                        date: format(endDate, "yyyy-MM-dd"),
+                        conflictType: "checkOutConflict",
+                        message: `Check-out time (${checkOutTime}) is after next guest's check-in time (${existingCheckInTime})`,
+                        reservationNumber: existing.reservationNumber
+                    });
+                }
+            }
+        }
+        
         // Check blocked dates in the availability collection
         const { isAvailable, unavailableDates } =
             await Availability.checkAvailability(startDate, endDate);
@@ -64,24 +124,32 @@ export const checkAvailability = asyncHandler(async (req, res) => {
         });
 
         // Check if the villa is already booked
-        const isAlreadyBooked = existingReservations.length > 0;
+        const isAlreadyBooked = existingReservations.length > 0 && timeConflicts.length === 0;
+        
+        // Time conflicts take precedence over full-day bookings
+        const hasTimeConflicts = timeConflicts.length > 0;
 
         // Format response
         const response = {
             success: true,
-            isAvailable: isAvailable && !isAlreadyBooked,
+            isAvailable: isAvailable && !isAlreadyBooked && !hasTimeConflicts,
             checkInDate: format(startDate, "yyyy-MM-dd"),
             checkOutDate: format(endDate, "yyyy-MM-dd"),
+            checkInTime,
+            checkOutTime,
             dates: dateRange.map((date) => format(date, "yyyy-MM-dd")),
             message:
-                isAvailable && !isAlreadyBooked
-                    ? "Villa is available for your selected dates"
-                    : "Villa is not available for the selected dates",
+                isAvailable && !isAlreadyBooked && !hasTimeConflicts
+                    ? "Villa is available for your selected dates and times"
+                    : "Villa is not available for the selected dates and times",
         };
 
         // Add details about why it's unavailable
         if (!response.isAvailable) {
-            if (isAlreadyBooked) {
+            if (hasTimeConflicts) {
+                response.reason = "Time conflict with existing reservations";
+                response.timeConflicts = timeConflicts;
+            } else if (isAlreadyBooked) {
                 response.reason = "The villa is already booked for these dates";
                 response.existingReservation =
                     existingReservations[0]?.reservationNumber;
@@ -160,6 +228,8 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
                 title: `${reservation.firstName} ${reservation.lastName}`,
                 start: eventStart,
                 end: eventEnd,
+                checkInTime: reservation.checkInTime || "14:00",
+                checkOutTime: reservation.checkOutTime || "12:00",
                 reservation: {
                     id: reservation._id,
                     number: reservation.reservationNumber,
@@ -208,7 +278,10 @@ export const blockDates = asyncHandler(async (req, res) => {
     const {
         startDate,
         endDate,
+        startTime = "00:00",
+        endTime = "23:59",
         reason,
+        isTimeSpecific = false,
         isRepeating,
         repeatPattern,
         repeatUntil,
@@ -234,6 +307,14 @@ export const blockDates = asyncHandler(async (req, res) => {
             datesToBlock = [...datesToBlock, ...additionalDates];
         }
 
+        if (isTimeSpecific) {
+            // For time-specific blocks, we need to modify the availability model
+            // to support time slots, but this is a complex change that would require
+            // significant model modifications. For now, we'll just block the full days.
+            console.log(`Time-specific blocking requested but not fully implemented. 
+                Blocking full days from ${startTime} to ${endTime}`);
+        }
+
         // Create availability records for each date
         const availabilityRecords = datesToBlock.map((date) => ({
             date,
@@ -242,6 +323,12 @@ export const blockDates = asyncHandler(async (req, res) => {
             blockReason: reason || "Administratively blocked",
             createdBy: req.user?.id || "system",
             updatedBy: req.user?.id || "system",
+            // We could add time slots here if the model supported it
+            timeInfo: isTimeSpecific ? {
+                startTime,
+                endTime,
+                isFullDay: startTime === "00:00" && endTime === "23:59"
+            } : null
         }));
 
         // Use bulk operation to create/update availability records
@@ -251,6 +338,7 @@ export const blockDates = asyncHandler(async (req, res) => {
             success: true,
             message: `Successfully blocked ${datesToBlock.length} dates`,
             count: datesToBlock.length,
+            timeSpecific: isTimeSpecific
         });
     } catch (error) {
         console.error("Error blocking dates:", error);
@@ -268,12 +356,19 @@ export const blockDates = asyncHandler(async (req, res) => {
  * @access  Private/Admin
  */
 export const unblockDates = asyncHandler(async (req, res) => {
-    const { startDate, endDate } = req.body;
+    const { startDate, endDate, startTime, endTime, isTimeSpecific = false } = req.body;
 
     try {
         // Date range to unblock
         const start = new Date(startDate);
         const end = new Date(endDate);
+
+        if (isTimeSpecific && startTime && endTime) {
+            // For time-specific unblocking, we would need to modify just the time slots
+            // But our current model doesn't support this, so we'll unblock full days
+            console.log(`Time-specific unblocking requested but not fully implemented. 
+                Unblocking full days that were blocked from ${startTime} to ${endTime}`);
+        }
 
         // Update availability records to unblock dates
         const result = await Availability.updateMany(
@@ -295,6 +390,7 @@ export const unblockDates = asyncHandler(async (req, res) => {
             success: true,
             message: `Successfully unblocked dates`,
             count: result.modifiedCount,
+            timeSpecific: isTimeSpecific
         });
     } catch (error) {
         console.error("Error unblocking dates:", error);
@@ -366,6 +462,9 @@ export const getAvailabilityForPeriod = asyncHandler(async (req, res) => {
                         isReservation: true,
                         reservationNumber: reservation.reservationNumber,
                         guestName: `${reservation.firstName} ${reservation.lastName}`,
+                        // Add time information
+                        checkInTime: isSameDay(date, resStart) ? (reservation.checkInTime || "14:00") : null,
+                        checkOutTime: isSameDay(date, resEnd) ? (reservation.checkOutTime || "12:00") : null
                     };
                 }
             });
@@ -379,6 +478,8 @@ export const getAvailabilityForPeriod = asyncHandler(async (req, res) => {
                     date: dateStr,
                     isBlocked: true,
                     reason: block.blockReason || "Blocked",
+                    // Add time information if available
+                    timeInfo: block.timeInfo || { isFullDay: true }
                 };
             }
         });
@@ -410,6 +511,141 @@ export const getAvailabilityForPeriod = asyncHandler(async (req, res) => {
             success: false,
             message: "Error fetching availability",
             error: error.message,
+        });
+    }
+});
+
+/**
+ * @desc    Get time-based availability for a specific date
+ * @route   GET /api/availability/time-slots
+ * @access  Public
+ */
+export const getTimeSlotAvailability = asyncHandler(async (req, res) => {
+    const { date } = req.query;
+    
+    if (!date) {
+        return res.status(400).json({
+            success: false,
+            message: "Please provide a date"
+        });
+    }
+    
+    try {
+        const targetDate = new Date(date);
+        targetDate.setHours(0, 0, 0, 0);
+        
+        // Check if the date is blocked
+        const blockedDate = await Availability.findOne({
+            date: targetDate,
+            isBlocked: true
+        }).lean();
+        
+        if (blockedDate) {
+            return res.status(200).json({
+                success: true,
+                date: format(targetDate, "yyyy-MM-dd"),
+                isAvailable: false,
+                isFullDayBlocked: true,
+                message: blockedDate.blockReason || "This date is blocked and unavailable",
+                timeSlots: []
+            });
+        }
+        
+        // Find reservations that affect this date
+        const reservations = await Reservation.find({
+            status: { $nin: ["cancelled", "checkedOut"] },
+            checkInDate: { $lte: targetDate },
+            checkOutDate: { $gt: targetDate }
+        }).lean();
+        
+        // If no reservations, the entire day is available
+        if (reservations.length === 0) {
+            // Create standard time slots for the whole day
+            const timeSlots = [
+                { id: "early", startTime: "00:00", endTime: "08:00", label: "Early Morning", available: true },
+                { id: "morning", startTime: "08:00", endTime: "12:00", label: "Morning", available: true },
+                { id: "afternoon", startTime: "12:00", endTime: "17:00", label: "Afternoon", available: true },
+                { id: "evening", startTime: "17:00", endTime: "23:59", label: "Evening", available: true }
+            ];
+            
+            return res.status(200).json({
+                success: true,
+                date: format(targetDate, "yyyy-MM-dd"),
+                isAvailable: true,
+                isFullDayAvailable: true,
+                timeSlots
+            });
+        }
+        
+        // Process reservations to determine available time slots
+        const reservationTimeRanges = [];
+        
+        reservations.forEach(reservation => {
+            const checkInDate = new Date(reservation.checkInDate);
+            const checkOutDate = new Date(reservation.checkOutDate);
+            
+            // If this is check-in day, block from check-in time to end of day
+            if (isSameDay(targetDate, checkInDate)) {
+                reservationTimeRanges.push({
+                    startTime: reservation.checkInTime || "14:00",
+                    endTime: "23:59",
+                    reservation: reservation.reservationNumber
+                });
+            }
+            // If this is check-out day, block from start of day to check-out time
+            else if (isSameDay(targetDate, checkOutDate)) {
+                reservationTimeRanges.push({
+                    startTime: "00:00",
+                    endTime: reservation.checkOutTime || "12:00",
+                    reservation: reservation.reservationNumber
+                });
+            }
+            // If this is middle day, block entire day
+            else {
+                reservationTimeRanges.push({
+                    startTime: "00:00",
+                    endTime: "23:59",
+                    reservation: reservation.reservationNumber
+                });
+            }
+        });
+        
+        // Define standard time slots
+        const standardTimeSlots = [
+            { id: "early", startTime: "00:00", endTime: "08:00", label: "Early Morning" },
+            { id: "morning", startTime: "08:00", endTime: "12:00", label: "Morning" },
+            { id: "afternoon", startTime: "12:00", endTime: "17:00", label: "Afternoon" },
+            { id: "evening", startTime: "17:00", endTime: "23:59", label: "Evening" }
+        ];
+        
+        // Check each time slot against reservations
+        const availableTimeSlots = standardTimeSlots.map(slot => {
+            // Check if this slot overlaps with any reservation
+            const isAvailable = !reservationTimeRanges.some(resTime => 
+                doTimeSlotsOverlap(slot.startTime, slot.endTime, resTime.startTime, resTime.endTime)
+            );
+            
+            return {
+                ...slot,
+                available: isAvailable
+            };
+        });
+        
+        res.status(200).json({
+            success: true,
+            date: format(targetDate, "yyyy-MM-dd"),
+            isAvailable: availableTimeSlots.some(slot => slot.available),
+            isFullDayAvailable: false,
+            reservations: reservations.map(r => r.reservationNumber),
+            timeSlots: availableTimeSlots
+        });
+        
+    } catch (error) {
+        console.error("Error fetching time slot availability:", error);
+        res.status(500).json({
+            success: false,
+            message: "Error fetching time slot availability",
+            error: error.message
         });
     }
 });
@@ -477,4 +713,34 @@ function getStatusColor(status) {
         default:
             return "#9e9e9e"; // Grey
     }
+}
+
+// Helper function to compare time strings (HH:MM format)
+function compareTimeStrings(time1, time2) {
+    // Parse times to minutes since midnight for easy comparison
+    const [hours1, minutes1] = time1.split(':').map(Number);
+    const [hours2, minutes2] = time2.split(':').map(Number);
+    
+    const minutes1Total = hours1 * 60 + minutes1;
+    const minutes2Total = hours2 * 60 + minutes2;
+    
+    // Return comparison value
+    return minutes1Total - minutes2Total;
+}
+
+// Helper function to check if two time slots overlap
+function doTimeSlotsOverlap(slot1Start, slot1End, slot2Start, slot2End) {
+    // Parse times to minutes since midnight
+    const parseTimeToMinutes = (timeString) => {
+        const [hours, minutes] = timeString.split(':').map(Number);
+        return hours * 60 + minutes;
+    };
+    
+    const start1 = parseTimeToMinutes(slot1Start);
+    const end1 = parseTimeToMinutes(slot1End);
+    const start2 = parseTimeToMinutes(slot2Start);
+    const end2 = parseTimeToMinutes(slot2End);
+    
+    // Check if times overlap
+    return start1 < end2 && start2 < end1;
 }
