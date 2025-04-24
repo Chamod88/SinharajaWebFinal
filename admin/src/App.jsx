@@ -23,7 +23,7 @@ function App() {
     const theme = useMemo(() => createTheme(themeSettings(mode)), [mode]);
     return (
         <div className="app">
-            <BrowserRouter>
+            <BrowserRouter basename="/admin">
                 <ThemeProvider theme={theme}>
                     <CssBaseline />
                     <Routes>
