@@ -17,6 +17,8 @@ import {
  * @route   POST /api/availability/check
  * @access  Public
  */
+// Updated checkAvailability function in controllers/availabilityController.js
+
 export const checkAvailability = asyncHandler(async (req, res) => {
     const { 
         checkInDate, 
@@ -55,26 +57,36 @@ export const checkAvailability = asyncHandler(async (req, res) => {
 
     try {
         // Check if there are any reservations that conflict with these dates
-        const existingReservations = await Reservation.find({
+        // First get all reservations that might overlap date-wise
+        const potentialOverlaps = await Reservation.find({
             status: { $nin: ["cancelled", "checkedOut"] },
-            $or: [
-                // Check-in date falls within existing reservation
-                {
-                    checkInDate: { $lte: startDate },
-                    checkOutDate: { $gt: startDate },
-                },
-                // Check-out date falls within existing reservation
-                {
-                    checkInDate: { $lt: endDate },
-                    checkOutDate: { $gte: endDate },
-                },
-                // The new reservation completely overlaps an existing one
-                {
-                    checkInDate: { $gte: startDate },
-                    checkOutDate: { $lte: endDate },
-                },
-            ],
+            checkInDate: { $lt: endDate },
+            checkOutDate: { $gt: startDate }
         }).lean();
+
+        // Then apply time-based filtering for edge cases
+        const existingReservations = potentialOverlaps.filter(reservation => {
+            const resCheckIn = new Date(reservation.checkInDate);
+            const resCheckOut = new Date(reservation.checkOutDate);
+            
+            // If dates are the same, check times
+            if (isSameDay(startDate, resCheckOut)) {
+                // New check-in is on the same day as an existing check-out
+                // Compare times: new check-in must be after existing check-out
+                const existingCheckOutTime = reservation.checkOutTime || "12:00";
+                return compareTimeStrings(checkInTime, existingCheckOutTime) <= 0;
+            }
+            
+            if (isSameDay(endDate, resCheckIn)) {
+                // New check-out is on the same day as an existing check-in
+                // Compare times: new check-out must be before existing check-in
+                const existingCheckInTime = reservation.checkInTime || "14:00";
+                return compareTimeStrings(checkOutTime, existingCheckInTime) >= 0;
+            }
+            
+            // For all other cases (non-edge), if there's date overlap, it's a conflict
+            return (resCheckIn < endDate && resCheckOut > startDate);
+        });
 
         // For time-specific check
         const timeConflicts = [];
@@ -169,6 +181,7 @@ export const checkAvailability = asyncHandler(async (req, res) => {
         });
     }
 });
+
 
 /**
  * @desc    Get availability calendar for admin view

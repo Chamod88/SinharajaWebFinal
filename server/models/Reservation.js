@@ -157,11 +157,46 @@ ReservationSchema.pre('save', async function(next) {
   next();
 });
 
-
+// Modified validation hook to properly handle same-day reservations
 ReservationSchema.pre('validate', function(next) {
-  if (this.checkOutDate <= this.checkInDate) {
-    this.invalidate('checkOutDate', 'Check-out date must be after check-in date');
+  const checkIn = new Date(this.checkInDate);
+  const checkOut = new Date(this.checkOutDate);
+  
+  // Function to check if two dates are the same day
+  const isSameDay = (date1, date2) => {
+    return date1.getFullYear() === date2.getFullYear() &&
+           date1.getMonth() === date2.getMonth() &&
+           date1.getDate() === date2.getDate();
+  };
+  
+  // Normalize dates by removing time component
+  const normalizeDate = (date) => {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  };
+  
+  const normalizedCheckIn = normalizeDate(checkIn);
+  const normalizedCheckOut = normalizeDate(checkOut);
+  
+  // If normalized checkout is before normalized checkin, it's invalid
+  if (normalizedCheckOut < normalizedCheckIn) {
+    this.invalidate('checkOutDate', 'Check-out date must be after or on the same day as check-in date');
   }
+  // For same-day reservations, validate that checkout time is after checkin time
+  else if (isSameDay(checkIn, checkOut)) {
+    // Function to convert time string to minutes
+    const timeToMinutes = (timeStr) => {
+      const [hours, minutes] = timeStr.split(':').map(Number);
+      return hours * 60 + minutes;
+    };
+    
+    const checkInTime = this.checkInTime || '14:00';
+    const checkOutTime = this.checkOutTime || '12:00';
+    
+    if (timeToMinutes(checkOutTime) <= timeToMinutes(checkInTime)) {
+      this.invalidate('checkOutTime', 'For same-day reservations, check-out time must be after check-in time');
+    }
+  }
+  
   next();
 });
 
@@ -180,37 +215,76 @@ ReservationSchema.methods.canBeCancelled = function() {
   return !['checkedIn', 'checkedOut', 'cancelled'].includes(this.status);
 };
 
-// Add static method to check for date conflicts
+// Helper function to parse time string to minutes since midnight
+const parseTimeToMinutes = (timeString) => {
+  if (!timeString) return 0;
+  const [hours, minutes] = timeString.split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+// Helper function to check if two dates are the same day
+const isSameDay = (date1, date2) => {
+  if (!date1 || !date2) return false;
+  const d1 = new Date(date1);
+  const d2 = new Date(date2);
+  return d1.getFullYear() === d2.getFullYear() &&
+         d1.getMonth() === d2.getMonth() &&
+         d1.getDate() === d2.getDate();
+};
+
+// Modified method to check for date conflicts (fixed)
 ReservationSchema.statics.checkAvailability = async function(checkInDate, checkOutDate, excludeReservationId = null) {
-  const query = {
+  // Convert string dates to Date objects if needed
+  const newCheckIn = new Date(checkInDate);
+  const newCheckOut = new Date(checkOutDate);
+  
+  // Build base query
+  const baseQuery = {
     status: { $nin: ['cancelled', 'checkedOut'] },
-    $or: [
-      // Check-in date falls within existing reservation
-      {
-        checkInDate: { $lte: new Date(checkInDate) },
-        checkOutDate: { $gt: new Date(checkInDate) }
-      },
-      // Check-out date falls within existing reservation
-      {
-        checkInDate: { $lt: new Date(checkOutDate) },
-        checkOutDate: { $gte: new Date(checkOutDate) }
-      },
-      // The new reservation completely overlaps an existing one
-      {
-        checkInDate: { $gte: new Date(checkInDate) },
-        checkOutDate: { $lte: new Date(checkOutDate) }
-      }
-    ]
   };
   
   // If updating an existing reservation, exclude it from the conflict check
   if (excludeReservationId) {
-    query._id = { $ne: excludeReservationId };
+    baseQuery._id = { $ne: excludeReservationId };
   }
   
-  const conflict = await this.findOne(query);
+  // Find potential conflicts based on date ranges
+  const potentialConflicts = await this.find({
+    ...baseQuery,
+    // Find reservations that overlap with our date range
+    $or: [
+      // Existing reservation spans our check-in date
+      {
+        checkInDate: { $lte: newCheckIn },
+        checkOutDate: { $gt: newCheckIn }
+      },
+      // Existing reservation spans our check-out date
+      {
+        checkInDate: { $lt: newCheckOut },
+        checkOutDate: { $gte: newCheckOut }
+      },
+      // Our reservation completely contains an existing reservation
+      {
+        checkInDate: { $gte: newCheckIn },
+        checkOutDate: { $lte: newCheckOut }
+      }
+    ]
+  }).lean();
+  
+  // If no potential conflicts found, reservation is available
+  if (potentialConflicts.length === 0) {
+    return {
+      available: true,
+      conflictingReservation: null
+    };
+  }
+  
+  // If conflicts found, find a specific one to report
+  let conflict = potentialConflicts[0];
+  
+  // Return the result
   return {
-    available: !conflict,
+    available: false,
     conflictingReservation: conflict
   };
 };

@@ -163,6 +163,9 @@ const NewReservation = () => {
         }));
     };
 
+    // Modified handleDateChange function for NewReservation.jsx
+    // Replace the existing handleDateChange with this version
+
     const handleDateChange = (name) => (newDate) => {
         // Make sure we have a valid date
         if (!newDate || isNaN(new Date(newDate).getTime())) {
@@ -179,11 +182,15 @@ const NewReservation = () => {
         }));
 
         // If check-in date changes and is after check-out, update check-out
-        if (name === "checkInDate" && dateObj > reservationData.checkOutDate) {
-            setReservationData((prev) => ({
-                ...prev,
-                checkOutDate: addDays(dateObj, 1),
-            }));
+        // But allow for same-day reservations by not forcing an added day
+        if (name === "checkInDate") {
+            const currentCheckOut = new Date(reservationData.checkOutDate);
+            if (dateObj > currentCheckOut) {
+                setReservationData((prev) => ({
+                    ...prev,
+                    checkOutDate: addDays(dateObj, 1),
+                }));
+            }
         }
     };
 

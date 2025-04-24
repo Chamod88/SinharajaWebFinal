@@ -6,12 +6,14 @@ import {
   Typography,
   IconButton,
   useTheme,
+  FormHelperText,
+  Box,
 } from "@mui/material";
 import {
   AddCircleOutline,
   RemoveCircleOutline,
 } from "@mui/icons-material";
-import { format, addDays, differenceInDays } from "date-fns";
+import { format, differenceInDays, isSameDay } from "date-fns";
 import FlexBetween from "@/components/FlexBetween";
 import TimeInput from "./TimeInput"; // Import the new TimeInput component
 
@@ -22,6 +24,12 @@ const DatesOptionsStep = ({
   handleChange 
 }) => {
   const theme = useTheme();
+  
+  // Calculate if this is a same-day reservation
+  const isSameDayReservation = isSameDay(
+    reservationData.checkInDate,
+    reservationData.checkOutDate
+  );
 
   return (
     <Grid container spacing={3}>
@@ -71,7 +79,8 @@ const DatesOptionsStep = ({
             shrink: true,
           }}
           inputProps={{
-            min: format(addDays(reservationData.checkInDate, 1), 'yyyy-MM-dd')
+            // Allow same-day reservation by permitting the check-out date to be the same as check-in date
+            min: format(reservationData.checkInDate, 'yyyy-MM-dd')
           }}
         />
       </Grid>
@@ -83,6 +92,11 @@ const DatesOptionsStep = ({
           value={reservationData.checkOutTime || "12:00"}
           onChange={handleChange}
         />
+        {isSameDayReservation && (
+          <FormHelperText style={{ color: theme.palette.warning.main }}>
+            For same-day stays, check-out time must be after check-in time
+          </FormHelperText>
+        )}
       </Grid>
       
       <Grid item xs={12} sm={6}>
@@ -158,10 +172,12 @@ const DatesOptionsStep = ({
             <Grid item xs={6} md={3}>
               <Typography variant="body2">Nights</Typography>
               <Typography variant="body1" fontWeight="bold">
-                {differenceInDays(
-                  new Date(reservationData.checkOutDate),
-                  new Date(reservationData.checkInDate)
-                )}
+                {isSameDayReservation ? 
+                  "Same-day" : 
+                  differenceInDays(
+                    new Date(reservationData.checkOutDate),
+                    new Date(reservationData.checkInDate)
+                  )}
               </Typography>
             </Grid>
             <Grid item xs={6} md={3}>
@@ -172,6 +188,16 @@ const DatesOptionsStep = ({
               </Typography>
             </Grid>
           </Grid>
+          
+          {isSameDayReservation && (
+            <Box mt={2} p={1} bgcolor={`${theme.palette.warning.light}20`} borderRadius={1}>
+              <Typography variant="body2" color="warning.main">
+                <strong>Note:</strong> You're creating a same-day reservation. 
+                Please ensure check-out time ({reservationData.checkOutTime || "12:00"}) is after 
+                check-in time ({reservationData.checkInTime || "14:00"}).
+              </Typography>
+            </Box>
+          )}
         </Paper>
       </Grid>
     </Grid>

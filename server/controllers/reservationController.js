@@ -9,6 +9,9 @@ import { isSameDay } from "date-fns";
  * @route   POST /api/reservations
  * @access  Private
  */
+// controllers/reservationController.js
+// Modified createReservation function to normalize date objects
+
 export const createReservation = asyncHandler(async (req, res) => {
     const {
         firstName,
@@ -30,19 +33,29 @@ export const createReservation = asyncHandler(async (req, res) => {
         advancePaymentDone,
     } = req.body;
 
-    // Validate check-in and check-out dates
-    const checkIn = new Date(checkInDate);
-    const checkOut = new Date(checkOutDate);
+    // Normalize the dates by setting the time component to 00:00:00
+    // This ensures date comparison works consistently
+    const normalizeDate = (dateStr) => {
+        const date = new Date(dateStr);
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    };
 
-    if (checkIn >= checkOut) {
+    // Normalize check-in and check-out dates for comparison
+    const checkIn = normalizeDate(checkInDate);
+    const checkOut = normalizeDate(checkOutDate);
+
+    // Compare normalized dates
+    if (checkOut < checkIn) {
         return res.status(400).json({
             success: false,
-            message: "Check-out date must be after check-in date",
+            message:
+                "Check-out date must be after or on the same day as check-in date",
         });
     }
 
-    // You could add additional validation for same-day bookings with times
-    if (isSameDay(checkIn, checkOut)) {
+    // Special validation for same-day bookings with times
+    const isSameDay = checkIn.getTime() === checkOut.getTime();
+    if (isSameDay) {
         const inTimeParts = checkInTime.split(":").map(Number);
         const outTimeParts = checkOutTime.split(":").map(Number);
 
@@ -59,6 +72,8 @@ export const createReservation = asyncHandler(async (req, res) => {
     }
 
     // Check availability (for a single villa setup)
+    // Important: Do NOT pass checkInTime and checkOutTime as parameters here
+    // The method signature only accepts checkInDate, checkOutDate, and excludeReservationId
     const { available, conflictingReservation } =
         await Reservation.checkAvailability(checkInDate, checkOutDate);
 
@@ -66,11 +81,14 @@ export const createReservation = asyncHandler(async (req, res) => {
         return res.status(400).json({
             success: false,
             message: "The villa is already reserved for these dates",
-            reservation: {
-                reservationNumber: conflictingReservation.reservationNumber,
-                checkInDate: conflictingReservation.checkInDate,
-                checkOutDate: conflictingReservation.checkOutDate,
-            },
+            reservation: conflictingReservation
+                ? {
+                      reservationNumber:
+                          conflictingReservation.reservationNumber,
+                      checkInDate: conflictingReservation.checkInDate,
+                      checkOutDate: conflictingReservation.checkOutDate,
+                  }
+                : null,
         });
     }
 
