@@ -1,4 +1,4 @@
-// models/Availability.js (enhanced with time support)
+// models/Availability.js (corrected filename)
 import mongoose from 'mongoose';
 const { Schema, model } = mongoose;
 
@@ -20,7 +20,7 @@ const AvailabilitySchema = new Schema(
       type: String,
       trim: true
     },
-    // Add time-based availability tracking
+    // Time-based availability tracking
     timeSlots: [{
       startTime: {
         type: String, // Format: "HH:MM" in 24-hour
@@ -81,7 +81,7 @@ const doTimeSlotsOverlap = (slot1Start, slot1End, slot2Start, slot2End) => {
 };
 
 // Static method to check availability for a date range with time
-AvailabilitySchema.statics.checkAvailabilityWithTime = async function(
+AvailabilitySchema.statics.checkAvailability = async function(
   startDate, 
   endDate, 
   checkInTime = "14:00", 
@@ -102,7 +102,7 @@ AvailabilitySchema.statics.checkAvailabilityWithTime = async function(
       { isBlocked: true },
       { 'timeSlots.isAvailable': false }
     ]
-  }).select('date blockReason timeSlots').lean();
+  }).select('date blockReason timeSlots isAvailable isBlocked').lean();
   
   // Check for conflicts with the requested time slots
   const conflictDays = [];
@@ -124,16 +124,22 @@ AvailabilitySchema.statics.checkAvailabilityWithTime = async function(
       const isFirstDay = day.date.toISOString().split('T')[0] === start.toISOString().split('T')[0];
       const isLastDay = day.date.toISOString().split('T')[0] === end.toISOString().split('T')[0];
       
-      // For first day, we check from check-in time to midnight
-      // For last day, we check from midnight to check-out time
-      // For middle days, the entire day must be available
+      // Special handling for same-day check-in/check-out
+      const isSameDay = isFirstDay && isLastDay;
       
       let hasConflict = false;
       let conflictReason = '';
       
       for (const slot of day.timeSlots) {
         if (!slot.isAvailable) {
-          if (isFirstDay) {
+          if (isSameDay) {
+            // On same-day bookings, check if the requested time slot overlaps with any booked slot
+            if (doTimeSlotsOverlap(checkInTime, checkOutTime, slot.startTime, slot.endTime)) {
+              hasConflict = true;
+              conflictReason = `Time conflict on same-day booking (${slot.startTime}-${slot.endTime})`;
+              break;
+            }
+          } else if (isFirstDay) {
             // On check-in day, conflict if any booked slot overlaps with check-in time to midnight
             if (doTimeSlotsOverlap(checkInTime, "23:59", slot.startTime, slot.endTime)) {
               hasConflict = true;
@@ -161,7 +167,9 @@ AvailabilitySchema.statics.checkAvailabilityWithTime = async function(
           date: day.date,
           reason: conflictReason,
           fullDay: false,
-          timeSlot: `${isFirstDay ? checkInTime : "00:00"} - ${isLastDay ? checkOutTime : "23:59"}`
+          timeSlot: isSameDay 
+                   ? `${checkInTime} - ${checkOutTime}` 
+                   : (isFirstDay ? `${checkInTime} - 23:59` : (isLastDay ? `00:00 - ${checkOutTime}` : "00:00 - 23:59"))
         });
       }
     }
@@ -171,6 +179,28 @@ AvailabilitySchema.statics.checkAvailabilityWithTime = async function(
     isAvailable: conflictDays.length === 0,
     unavailableDates: conflictDays
   };
+};
+
+// Static method to bulk update availability records
+AvailabilitySchema.statics.bulkUpdateAvailability = async function(records) {
+  if (!records || records.length === 0) return { modifiedCount: 0 };
+  
+  const operations = records.map(record => ({
+    updateOne: {
+      filter: { date: record.date },
+      update: {
+        $set: {
+          isAvailable: record.isAvailable,
+          isBlocked: record.isBlocked,
+          blockReason: record.blockReason,
+          updatedBy: record.updatedBy || 'system'
+        }
+      },
+      upsert: true
+    }
+  }));
+  
+  return await this.bulkWrite(operations);
 };
 
 // Static method to get availability for a specific date with time slots
@@ -221,13 +251,16 @@ AvailabilitySchema.statics.registerReservationTimeSlots = async function(
     currentDate.setDate(currentDate.getDate() + 1);
   }
   
+  // Check if it's a same-day reservation
+  const isSameDay = dates.length === 1;
+  
   // Prepare updates for each date
   const operations = dates.map((date, index) => {
     const isFirstDay = index === 0;
     const isLastDay = date.getTime() === endDate.getTime();
     
     let timeSlot;
-    if (isFirstDay && isLastDay) {
+    if (isSameDay) {
       // Single day stay
       timeSlot = {
         startTime: checkInTime,
