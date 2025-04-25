@@ -10,7 +10,10 @@ const corsOptions = {
       const allowedOrigins = [
         'http://localhost:3000',      // Local frontend development
         'http://localhost:5173',      // Vite default
-        'https://yourdomain.com',     // Production frontend
+        'https://www.sinharajageodome.com', 
+        'https://sinharajageodome.com/admin', 
+        'https://www.sinharajageodome.com/admin',   
+        'https:/server.sinharajageodome.com',// Production frontend
         // Add any other domains that need access to your API
       ];
       
