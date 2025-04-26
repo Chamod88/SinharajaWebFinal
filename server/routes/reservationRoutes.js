@@ -5,7 +5,8 @@ import {
   getReservation,
   updateReservation,
   deleteReservation,
-  cancelReservation
+  cancelReservation,
+  getMonthlyStats  // Add this new import
 } from "../controllers/reservationController.js";
 import { protect, authorize } from "../middleware/auth.js";
 import validateRequest from "../middleware/validateRequest.js";
@@ -18,6 +19,9 @@ const router = express.Router();
 
 // Apply authentication middleware to all routes
 router.use(protect);
+
+// Add the monthly stats endpoint
+router.get("/monthly-stats", authorize("admin"), getMonthlyStats);
 
 // Routes that don't need specific params
 router

@@ -2,7 +2,8 @@
 import Reservation from "../models/Reservation.js";
 import asyncHandler from "../middleware/asyncHandler.js";
 import { calculateTotalAmount } from "../utils/calculateTotalAmount.js";
-import { isSameDay } from "date-fns";
+import { startOfMonth, endOfMonth, format } from "date-fns";
+import { normalizeDate, calculateNights, formatDateForDisplay } from '../utils/dateUtils.js';
 
 /**
  * @desc    Create a new reservation
@@ -488,6 +489,93 @@ export const getReservation = asyncHandler(async (req, res) => {
             success: false,
             message: "Error fetching reservation",
             error: error.message,
+        });
+    }
+});
+
+
+/**
+ * @desc    Get monthly reservation statistics for dashboard
+ * @route   GET /api/reservations/monthly-stats
+ * @access  Private/Admin
+ */
+export const getMonthlyStats = asyncHandler(async (req, res) => {
+    const { month, year } = req.query;
+    
+    // Default to current month if not specified
+    const targetDate = new Date();
+    if (month && !isNaN(parseInt(month))) {
+        targetDate.setMonth(parseInt(month) - 1); // Month is 0-indexed in JavaScript
+    }
+    
+    if (year && !isNaN(parseInt(year))) {
+        targetDate.setFullYear(parseInt(year));
+    }
+    
+    const monthStart = startOfMonth(targetDate);
+    const monthEnd = endOfMonth(targetDate);
+    
+    try {
+        // Query for current month's reservations
+        const monthlyReservations = await Reservation.find({
+            $or: [
+                // Check-in within this month
+                { checkInDate: { $gte: monthStart, $lte: monthEnd } },
+                // Check-out within this month
+                { checkOutDate: { $gte: monthStart, $lte: monthEnd } },
+                // Spanning this month
+                {
+                    checkInDate: { $lte: monthStart },
+                    checkOutDate: { $gte: monthEnd }
+                }
+            ]
+        }).lean();
+        
+        // Count reservations by status
+        const pendingCount = monthlyReservations.filter(r => r.status === 'pending').length;
+        const confirmedCount = monthlyReservations.filter(r => r.status === 'confirmed').length;
+        const checkedInCount = monthlyReservations.filter(r => r.status === 'checkedIn').length;
+        const checkedOutCount = monthlyReservations.filter(r => r.status === 'checkedOut').length;
+        const completedCount = checkedInCount + checkedOutCount;
+        const cancelledCount = monthlyReservations.filter(r => r.status === 'cancelled').length;
+        
+        // Calculate total revenue
+        const totalRevenue = monthlyReservations
+            .filter(r => ['confirmed', 'checkedIn', 'checkedOut'].includes(r.status))
+            .reduce((total, reservation) => total + (reservation.totalAmount || 0), 0);
+        
+        // Return statistics
+        res.status(200).json({
+            success: true,
+            data: {
+                month: format(targetDate, 'MMMM yyyy'),
+                totalReservations: monthlyReservations.length,
+                statusCounts: {
+                    pending: pendingCount,
+                    confirmed: confirmedCount,
+                    checkedIn: checkedInCount,
+                    checkedOut: checkedOutCount,
+                    completed: completedCount,
+                    cancelled: cancelledCount
+                },
+                totalRevenue,
+                pendingReservations: monthlyReservations
+                    .filter(r => r.status === 'pending')
+                    .sort((a, b) => new Date(a.checkInDate) - new Date(b.checkInDate)),
+                confirmedReservations: monthlyReservations
+                    .filter(r => r.status === 'confirmed')
+                    .sort((a, b) => new Date(a.checkInDate) - new Date(b.checkInDate)),
+                completedReservations: monthlyReservations
+                    .filter(r => ['checkedIn', 'checkedOut'].includes(r.status))
+                    .sort((a, b) => new Date(a.checkInDate) - new Date(b.checkInDate))
+            }
+        });
+    } catch (error) {
+        console.error("Error fetching monthly statistics:", error);
+        res.status(500).json({
+            success: false,
+            message: "Error fetching monthly statistics",
+            error: error.message
         });
     }
 });
