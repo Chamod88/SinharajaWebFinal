@@ -1,7 +1,24 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
+// Create a customized fetch base query with auth token
+const baseQueryWithAuth = fetchBaseQuery({
+    baseUrl: import.meta.env.VITE_APP_BASE_URL,
+    prepareHeaders: (headers, { getState }) => {
+        // Get the token from auth state
+        const token = getState().auth.token;
+        
+        // If we have a token, set the authorization header
+        if (token) {
+            headers.set('Authorization', `Bearer ${token}`);
+        }
+        
+        return headers;
+    },
+    credentials: 'include', // This allows cookies to be sent with requests
+});
+
 export const api = createApi({
-    baseQuery: fetchBaseQuery({ baseUrl: import.meta.env.VITE_APP_BASE_URL }),
+    baseQuery: baseQueryWithAuth,
     reducerPath: "adminApi",
     tagTypes: [
         "User",
@@ -11,6 +28,7 @@ export const api = createApi({
         "AddOns",
         "Invoices",
         "Gallery",
+        "Availability",
     ],
     endpoints: (build) => ({
         // User endpoints
@@ -173,7 +191,6 @@ export const api = createApi({
         }),
 
         // AddOn endpoints
-        // AddOn endpoints
         getAddOns: build.query({
             query: ({ active } = {}) => {
                 const params = {};
@@ -221,6 +238,7 @@ export const api = createApi({
             }),
             invalidatesTags: ["AddOns"],
         }),
+        
         // Invoice endpoints
         getInvoices: build.query({
             query: ({

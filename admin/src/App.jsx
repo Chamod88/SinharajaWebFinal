@@ -18,6 +18,12 @@ import PackageList from "./scenes/packages/packageList";
 import PackageForm from "./scenes/packages/packageForm";
 import AddOnList from "./scenes/AddOn/AddOnList";
 
+// Auth components
+import Login from "./scenes/auth/Login";
+import ForgotPassword from "./scenes/auth/ForgotPassword";
+import ResetPassword from "./scenes/auth/ResetPassword";
+import ProtectedRoute from "./components/ProtectedRoute";
+
 function App() {
     const mode = useSelector((state) => state.global.mode);
     const theme = useMemo(() => createTheme(themeSettings(mode)), [mode]);
@@ -27,7 +33,17 @@ function App() {
                 <ThemeProvider theme={theme}>
                     <CssBaseline />
                     <Routes>
-                        <Route element={<Layout />}>
+                        {/* Auth Routes - Public */}
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/forgot-password" element={<ForgotPassword />} />
+                        <Route path="/reset-password/:token" element={<ResetPassword />} />
+
+                        {/* Protected Routes */}
+                        <Route element={
+                            <ProtectedRoute>
+                                <Layout />
+                            </ProtectedRoute>
+                        }>
                             <Route
                                 path="/"
                                 element={<Navigate to="/dashboard" replace />}
@@ -86,6 +102,10 @@ function App() {
                                 element={<AddOnList />}
                             />
                         </Route>
+
+                        {/* Catch-all redirect to login */}
+                        <Route path="*" element={<Navigate to="/login" replace />} />
+                        
                     </Routes>
                 </ThemeProvider>
             </BrowserRouter>
