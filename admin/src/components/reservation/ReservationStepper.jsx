@@ -7,8 +7,10 @@ import {
     ReceiptLongOutlined,
 } from "@mui/icons-material";
 
-// Create custom styled components
-const CustomStepLabel = styled(StepLabel)(({ theme, active, completed }) => ({
+// Create custom styled components with shouldForwardProp
+const CustomStepLabel = styled(StepLabel, {
+  shouldForwardProp: (prop) => prop !== 'active' && prop !== 'completed'
+})(({ theme, active, completed }) => ({
     cursor: "pointer",
     "& .MuiStepLabel-label": {
         color: active || completed ? theme.palette.secondary[300] : undefined,
@@ -16,7 +18,9 @@ const CustomStepLabel = styled(StepLabel)(({ theme, active, completed }) => ({
     },
 }));
 
-const StepIconBox = styled(Box)(({ theme, active, completed }) => ({
+const StepIconBox = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'active' && prop !== 'completed'
+})(({ theme, active, completed }) => ({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",

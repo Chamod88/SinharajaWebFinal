@@ -1,9 +1,4 @@
 /* eslint-disable no-unused-vars */
-/* eslint-disable react-hooks/exhaustive-deps */
-/* eslint-disable no-unused-vars */
-/* eslint-disable react-hooks/exhaustive-deps */
-/* eslint-disable no-unused-vars */
-/* eslint-disable react-hooks/exhaustive-deps */
 import React, { useState, useCallback, useEffect } from "react";
 import {
     Box,
@@ -31,6 +26,8 @@ import {
     useCreateReservationMutation,
     useUpdateReservationMutation,
     useGetReservationQuery,
+    useGetPackagesQuery,
+    useGetAddOnsQuery,
 } from "@/state/api";
 import GuestInformationStep from "@/components/reservation/GuestInformationStep";
 import DatesOptionsStep from "@/components/reservation/DateOptionsStep";
@@ -57,6 +54,13 @@ const NewReservation = () => {
         useCreateReservationMutation();
     const [updateReservation, { isLoading: isUpdating }] =
         useUpdateReservationMutation();
+
+    // Fetch packages and add-ons from API
+    const { data: packagesData, isLoading: isLoadingPackages } =
+        useGetPackagesQuery({ active: true });
+    const { data: addOnsData, isLoading: isLoadingAddOns } = useGetAddOnsQuery({
+        active: true,
+    });
 
     // Fetch reservation data if in edit mode
     const {
@@ -91,7 +95,7 @@ const NewReservation = () => {
         specialRequests: "",
 
         // Packages & Add-ons
-        packageId: "basic",
+        packageId: "",
         addOns: [],
 
         // Payment status
@@ -122,12 +126,14 @@ const NewReservation = () => {
                 // Dates & Options
                 checkInDate,
                 checkOutDate,
+                checkInTime: res.checkInTime || "14:00",
+                checkOutTime: res.checkOutTime || "12:00",
                 adults: res.adults,
                 children: res.children || 0,
                 specialRequests: res.specialRequests || "",
 
                 // Packages & Add-ons
-                packageId: res.packageId || "basic",
+                packageId: res.packageId || "",
                 addOns: res.addOns || [],
 
                 // Payment status
@@ -139,21 +145,28 @@ const NewReservation = () => {
         }
     }, [isEditMode, existingReservation]);
 
-    // Sample data (would come from API in real implementation)
-    const packages = [
-        { id: "basic", name: "Basic Package", price: 0 },
-        { id: "breakfast", name: "Breakfast Included", price: 25 },
-        { id: "halfboard", name: "Half Board", price: 50 },
-        { id: "fullboard", name: "Full Board", price: 75 },
-        { id: "allInclusive", name: "All Inclusive", price: 100 },
-    ];
-
-    const addOns = [
-        { id: "airport", name: "Airport Transfer", price: 30 },
-        { id: "champagne", name: "Welcome Champagne", price: 40 },
-        { id: "spa", name: "Spa Treatment", price: 90 },
-        { id: "tour", name: "City Tour", price: 50 },
-    ];
+    // Set default package when packages data loads
+    // Set default package when packages data loads
+    useEffect(() => {
+        if (
+            packagesData?.data?.length > 0 &&
+            !reservationData.packageId &&
+            !isEditMode
+        ) {
+            // Find the basic package or use the first one
+            const basicPackage = packagesData.data.find(
+                (pkg) =>
+                    pkg._id === "basic" ||
+                    (pkg.name && pkg.name.toLowerCase().includes("basic"))
+            );
+            setReservationData((prev) => ({
+                ...prev,
+                packageId: basicPackage
+                    ? basicPackage._id
+                    : packagesData.data[0]._id,
+            }));
+        }
+    }, [packagesData, reservationData.packageId, isEditMode]);
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -162,9 +175,6 @@ const NewReservation = () => {
             [name]: value,
         }));
     };
-
-    // Modified handleDateChange function for NewReservation.jsx
-    // Replace the existing handleDateChange with this version
 
     const handleDateChange = (name) => (newDate) => {
         // Make sure we have a valid date
@@ -248,7 +258,20 @@ const NewReservation = () => {
                 "Are you sure you want to clear the form? All entered data will be lost."
             )
         ) {
-            setReservationData(initialFormState);
+            // Reset form but keep default package if available
+            const defaultPackageId =
+                packagesData?.data?.length > 0
+                    ? packagesData.data.find(
+                          (pkg) =>
+                              pkg.id === "basic" ||
+                              pkg.name.toLowerCase().includes("basic")
+                      )?.id || packagesData.data[0].id
+                    : "";
+
+            setReservationData({
+                ...initialFormState,
+                packageId: defaultPackageId,
+            });
             setActiveStep(0);
             setNotification({
                 open: true,
@@ -319,7 +342,19 @@ const NewReservation = () => {
                 });
 
                 // Reset form after successful submission
-                setReservationData(initialFormState);
+                const defaultPackageId =
+                    packagesData?.data?.length > 0
+                        ? packagesData.data.find(
+                              (pkg) =>
+                                  pkg.id === "basic" ||
+                                  pkg.name.toLowerCase().includes("basic")
+                          )?.id || packagesData.data[0].id
+                        : "";
+
+                setReservationData({
+                    ...initialFormState,
+                    packageId: defaultPackageId,
+                });
                 setActiveStep(0);
             }
         } catch (error) {
@@ -364,7 +399,7 @@ const NewReservation = () => {
                     reservationData.adults > 0
                 );
             case 2: // Packages & Add-ons
-                return true; // Optional, so always valid
+                return reservationData.packageId !== ""; // Ensure a package is selected
             case 3: // Confirmation
                 return true; // Just review, so always valid
             default:
@@ -396,8 +431,9 @@ const NewReservation = () => {
                         reservationData={reservationData}
                         handleChange={handleChange}
                         handleAddOnToggle={handleAddOnToggle}
-                        packages={packages}
-                        addOns={addOns}
+                        packages={packagesData?.data || []}
+                        addOns={addOnsData?.data || []}
+                        isLoading={isLoadingPackages || isLoadingAddOns}
                     />
                 );
             case 3:
@@ -405,8 +441,8 @@ const NewReservation = () => {
                     <ConfirmationStep
                         reservationData={reservationData}
                         setReservationData={setReservationData}
-                        packages={packages}
-                        addOns={addOns}
+                        packages={packagesData?.data || []}
+                        addOns={addOnsData?.data || []}
                         isEditMode={isEditMode}
                     />
                 );
@@ -422,6 +458,29 @@ const NewReservation = () => {
                 <Header
                     title="Edit Reservation"
                     subtitle="Loading reservation details..."
+                />
+                <Box display="flex" justifyContent="center" my={5}>
+                    <CircularProgress />
+                </Box>
+            </Box>
+        );
+    }
+
+    // Show loading state while fetching packages and add-ons (on initial load)
+    if (
+        (isLoadingPackages || isLoadingAddOns) &&
+        !packagesData &&
+        !addOnsData
+    ) {
+        return (
+            <Box m="1.5rem 2.5rem">
+                <Header
+                    title={
+                        isEditMode
+                            ? "Edit Reservation"
+                            : "Create New Reservation"
+                    }
+                    subtitle="Loading required data..."
                 />
                 <Box display="flex" justifyContent="center" my={5}>
                     <CircularProgress />

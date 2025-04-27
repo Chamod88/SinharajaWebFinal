@@ -26,6 +26,14 @@ const ConfirmationStep = ({
   const endDate = new Date(reservationData.checkOutDate);
   const nights = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
 
+  // Find selected package details
+  const selectedPackage = packages?.find(p => p._id === reservationData.packageId);
+  
+  // Find selected add-ons details
+  const selectedAddOns = reservationData.addOns
+    .map(id => addOns?.find(a => a._id === id))
+    .filter(addon => addon); // Filter out any undefined values
+
   return (
     <Grid container spacing={3}>      
       <Grid item xs={12}>
@@ -98,20 +106,30 @@ const ConfirmationStep = ({
             <Grid item xs={12} sm={6}>
               <Typography variant="body2">Package</Typography>
               <Typography variant="body1" fontWeight="bold">
-                {reservationData.packageId ? 
-                  packages.find(p => p.id === reservationData.packageId)?.name : 
-                  'Basic Package'}
+                {selectedPackage ? 
+                  selectedPackage.name : 
+                  'No package selected'}
               </Typography>
+              {selectedPackage && selectedPackage.price > 0 && (
+                <Typography variant="body2" color="text.secondary">
+                  ${selectedPackage.price}/night
+                </Typography>
+              )}
             </Grid>
             
             {reservationData.addOns.length > 0 && (
               <Grid item xs={12}>
                 <Typography variant="body2">Add-ons</Typography>
-                <Typography variant="body1" fontWeight="bold">
-                  {reservationData.addOns
-                    .map(id => addOns.find(a => a.id === id)?.name)
-                    .join(', ')}
-                </Typography>
+                <Box sx={{ mt: 1 }}>
+                  {selectedAddOns.map((addon) => (
+                    <Chip 
+                      key={addon._id}
+                      label={`${addon.name} (+$${addon.price})`}
+                      size="small"
+                      sx={{ mr: 1, mb: 1 }}
+                    />
+                  ))}
+                </Box>
               </Grid>
             )}
             
