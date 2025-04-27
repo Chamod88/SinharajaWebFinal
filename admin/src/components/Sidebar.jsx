@@ -29,12 +29,14 @@ import {
     LuggageOutlined,
     EventAvailableOutlined,
     AddOutlined,
+    AccountCircle,
+     Logout 
 } from "@mui/icons-material";
 import { useLocation, useNavigate } from "react-router-dom";
 import FlexBetween from "./FlexBetween";
-import ProfileImg from "@/assets/profile.jpeg";
+import { useDispatch } from "react-redux";
 import Logo from "@/assets/logo/logo.PNG";
-
+import { useLazyLogoutQuery, logoutAction } from "@/state/authSlice";
 // Define the navigation structure with collapsible sections
 const navSections = [
     {
@@ -130,9 +132,11 @@ const Sidebar = ({
     const [active, setActive] = useState("");
     const navigate = useNavigate();
     const theme = useTheme();
+    const dispatch = useDispatch();
 
     // State to track which sections are expanded
     const [expandedSections, setExpandedSections] = useState({});
+    const [triggerLogout] = useLazyLogoutQuery();
 
     // Initialize expanded state based on active path
     useEffect(() => {
@@ -162,6 +166,22 @@ const Sidebar = ({
             ...prev,
             [header]: !prev[header],
         }));
+    };
+
+    const handleLogout = async () => {
+        try {
+            // Call the logout API endpoint
+            await triggerLogout().unwrap();
+            // Dispatch the local logout action to clear state
+            dispatch(logoutAction());
+            // Redirect to login page
+            navigate('/login');
+        } catch (error) {
+            console.error("Logout failed:", error);
+            // Even if API call fails, still perform local logout
+            dispatch(logoutAction());
+            navigate('/login');
+        }
     };
 
     return (
@@ -292,34 +312,64 @@ const Sidebar = ({
                                                                 pl: section.header
                                                                     ? 4
                                                                     : 3,
-                                                                "&.Mui-selected": {
-                                                                    backgroundColor:
-                                                                        theme.palette.secondary[300],
-                                                                    color: theme.palette.primary[600],
-                                                                    "&:hover": {
-                                                                        backgroundColor: theme.palette.secondary[300],
-                                                                        color: theme.palette.primary[600],
+                                                                "&.Mui-selected":
+                                                                    {
+                                                                        backgroundColor:
+                                                                            theme
+                                                                                .palette
+                                                                                .secondary[300],
+                                                                        color: theme
+                                                                            .palette
+                                                                            .primary[600],
+                                                                        "&:hover":
+                                                                            {
+                                                                                backgroundColor:
+                                                                                    theme
+                                                                                        .palette
+                                                                                        .secondary[300],
+                                                                                color: theme
+                                                                                    .palette
+                                                                                    .primary[600],
+                                                                            },
                                                                     },
-                                                                },
                                                                 "&:hover": {
-                                                                    backgroundColor: isActive 
-                                                                        ? theme.palette.secondary[300]
-                                                                        : theme.palette.secondary[100] + "20",
+                                                                    backgroundColor:
+                                                                        isActive
+                                                                            ? theme
+                                                                                  .palette
+                                                                                  .secondary[300]
+                                                                            : theme
+                                                                                  .palette
+                                                                                  .secondary[100] +
+                                                                              "20",
                                                                     color: isActive
-                                                                        ? theme.palette.primary[600]
-                                                                        : theme.palette.secondary[100],
+                                                                        ? theme
+                                                                              .palette
+                                                                              .primary[600]
+                                                                        : theme
+                                                                              .palette
+                                                                              .secondary[100],
                                                                 },
                                                                 color: isActive
-                                                                    ? theme.palette.primary[600]
-                                                                    : theme.palette.secondary[200],
+                                                                    ? theme
+                                                                          .palette
+                                                                          .primary[600]
+                                                                    : theme
+                                                                          .palette
+                                                                          .secondary[200],
                                                             }}
                                                         >
                                                             <ListItemIcon
                                                                 sx={{
                                                                     color: isActive
-                                                                        ? theme.palette.primary[600]
-                                                                        : theme.palette.secondary[200],
-                                                                    minWidth: "36px", // Make icons more compact
+                                                                        ? theme
+                                                                              .palette
+                                                                              .primary[600]
+                                                                        : theme
+                                                                              .palette
+                                                                              .secondary[200],
+                                                                    minWidth:
+                                                                        "36px", // Make icons more compact
                                                                 }}
                                                             >
                                                                 {item.icon}
@@ -354,14 +404,11 @@ const Sidebar = ({
                             gap="1rem"
                             m="1.5rem 2rem 0.5rem 3rem"
                         >
-                            <Box
-                                component="img"
-                                src={ProfileImg}
-                                alt="profile"
-                                width="40px"
-                                height="40px"
-                                borderRadius="50%"
-                                sx={{ objectFit: "cover" }}
+                            <AccountCircle
+                                sx={{
+                                    fontSize: "40px",
+                                    color: theme.palette.secondary.main,
+                                }}
                             />
                             <Box textAlign="left">
                                 <Typography
@@ -371,24 +418,20 @@ const Sidebar = ({
                                         color: theme.palette.secondary[100],
                                     }}
                                 >
-                                    {user.name}
-                                </Typography>
-                                <Typography
-                                    fontSize="0.8rem"
-                                    sx={{
-                                        color: theme.palette.secondary[200],
-                                    }}
-                                >
-                                    {user.occupation}
+                                    {user?.name || "Admin "}
                                 </Typography>
                             </Box>
-                            <SettingsOutlined
+                            <IconButton
+                                onClick={handleLogout}
                                 sx={{
-                                    color: theme.palette.secondary[300],
-                                    fontSize: "25px",
-                                    cursor: "pointer",
+                                    color: theme.palette.error.main,
+                                    "&:hover": {
+                                        bgcolor: `${theme.palette.error.main}20`,
+                                    },
                                 }}
-                            />
+                            >
+                                <Logout />
+                            </IconButton>
                         </FlexBetween>
                     </Box>
                 </Drawer>

@@ -3,30 +3,37 @@ import {
     LightModeOutlined,
     DarkModeOutlined,
     Menu as MenuIcon,
-    Search,
     SettingsOutlined,
     ArrowDropDownOutlined,
+    AccountCircle,
+    Logout,
 } from "@mui/icons-material";
 import FlexBetween from "@/components/FlexBetween";
 import { useDispatch } from "react-redux";
 import { setMode } from "@/state";
-import profileImg from "@/assets/profile.jpeg";
+import { useNavigate } from "react-router-dom";
+import { useLazyLogoutQuery, logoutAction } from "@/state/authSlice";
 import {
     AppBar,
     Button,  
     Box,   
     IconButton,
-    InputBase,
     Menu,
     MenuItem,
     Toolbar,
     Typography, 
-    useTheme
+    useTheme,
+    Divider,
+    ListItemIcon,
 } from "@mui/material";
 
 const Navbar = ({ user, isSidebarOpen, setIsSidebarOpen }) => {
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const theme = useTheme();
+    
+    // RTK Query lazy logout
+    const [triggerLogout] = useLazyLogoutQuery();
 
     const [anchorEl, setAnchorEl] = useState(null);
     const isOpen = Boolean(anchorEl);
@@ -37,6 +44,23 @@ const Navbar = ({ user, isSidebarOpen, setIsSidebarOpen }) => {
 
     const handleClose = () => {
         setAnchorEl(null);
+    };
+    
+    const handleLogout = async () => {
+        try {
+            // Call the logout API endpoint
+            await triggerLogout().unwrap();
+            // Dispatch the local logout action to clear state
+            dispatch(logoutAction());
+            // Redirect to login page
+            navigate('/login');
+        } catch (error) {
+            console.error("Logout failed:", error);
+            // Even if API call fails, still perform local logout
+            dispatch(logoutAction());
+            navigate('/login');
+        }
+        handleClose();
     };
 
     return (
@@ -59,21 +83,10 @@ const Navbar = ({ user, isSidebarOpen, setIsSidebarOpen }) => {
                     >
                         <MenuIcon />
                     </IconButton>
-                    <FlexBetween
-                        backgroundColor={theme.palette.background.alt}
-                        borderRadius="9px"
-                        gap="3rem"
-                        p="0.1rem 1.5rem"
-                    >
-                        <InputBase placeholder="Search..." />
-                        <IconButton>
-                            <Search />
-                        </IconButton>
-                    </FlexBetween>
                 </FlexBetween>
 
                 {/* RIGHT SIDE */}
-                <FlexBetween>
+                <FlexBetween gap="1rem">
                     <IconButton
                         onClick={() => {
                             dispatch(setMode());
@@ -97,18 +110,20 @@ const Navbar = ({ user, isSidebarOpen, setIsSidebarOpen }) => {
                                 alignItems: "center",
                                 textTransform: "none",
                                 gap: "1rem",
+                                borderRadius: "24px",
+                                padding: "0.5rem 1rem",
+                                "&:hover": {
+                                    backgroundColor: theme.palette.background.alt,
+                                }
                             }}
                         >
-                            <Box
-                                component="img"
-                                src={profileImg}
-                                alt="profile"
-                                width="32px"
-                                height="32px"
-                                borderRadius="50%"
-                                sx={{ objectFit: "cover" }}
+                            <AccountCircle 
+                                sx={{ 
+                                    fontSize: "32px",
+                                    color: theme.palette.secondary.main
+                                }} 
                             />
-                            <Box textAlign="left">
+                            <Box textAlign="left" sx={{ display: { xs: "none", md: "block" } }}>
                                 <Typography
                                     fontSize="0.85rem"
                                     fontWeight="bold"
@@ -116,7 +131,7 @@ const Navbar = ({ user, isSidebarOpen, setIsSidebarOpen }) => {
                                         color: theme.palette.secondary[100],
                                     }}
                                 >
-                                    {user.name}
+                                    {user?.name || "Admin User"}
                                 </Typography>
                                 <Typography
                                     fontSize="0.75rem"
@@ -124,7 +139,7 @@ const Navbar = ({ user, isSidebarOpen, setIsSidebarOpen }) => {
                                         color: theme.palette.secondary[200],
                                     }}
                                 >
-                                    {user.occupation}
+                                    {user?.role || "Administrator"}
                                 </Typography>
                             </Box>
                             <ArrowDropDownOutlined
@@ -140,11 +155,54 @@ const Navbar = ({ user, isSidebarOpen, setIsSidebarOpen }) => {
                             onClose={handleClose}
                             anchorOrigin={{
                                 vertical: "bottom",
-                                horizontal: "center",
+                                horizontal: "right",
+                            }}
+                            transformOrigin={{
+                                vertical: "top",
+                                horizontal: "right",
+                            }}
+                            PaperProps={{
+                                elevation: 3,
+                                sx: {
+                                    mt: 1,
+                                    width: 200,
+                                    borderRadius: "10px",
+                                    overflow: "visible",
+                                    bgcolor: theme.palette.background.alt,
+                                    "& .MuiMenuItem-root": {
+                                        px: 2,
+                                        py: 1.5,
+                                    },
+                                }
                             }}
                         >
-                            <MenuItem onClick={handleClose}>Profile</MenuItem>
-                            <MenuItem onClick={handleClose}>Logout</MenuItem>
+                            <MenuItem onClick={handleClose}>
+                                <ListItemIcon>
+                                    <AccountCircle fontSize="small" color="secondary" />
+                                </ListItemIcon>
+                                Profile
+                            </MenuItem>
+                            <MenuItem onClick={handleClose}>
+                                <ListItemIcon>
+                                    <SettingsOutlined fontSize="small" color="secondary" />
+                                </ListItemIcon>
+                                Settings
+                            </MenuItem>
+                            <Divider />
+                            <MenuItem 
+                                onClick={handleLogout}
+                                sx={{ 
+                                    color: theme.palette.error.main,
+                                    "&:hover": {
+                                        bgcolor: `${theme.palette.error.main}20`,
+                                    }
+                                }}
+                            >
+                                <ListItemIcon>
+                                    <Logout fontSize="small" sx={{ color: theme.palette.error.main }} />
+                                </ListItemIcon>
+                                Logout
+                            </MenuItem>
                         </Menu>
                     </FlexBetween>
                 </FlexBetween>
