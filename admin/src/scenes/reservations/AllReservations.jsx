@@ -119,6 +119,12 @@ const AllReservations = () => {
     { label: "Cancelled", value: "cancelled" },
   ];
 
+  // Format currency to use LKR
+  const formatCurrency = (amount) => {
+    if (!amount) return 'N/A';
+    return `LKR ${Number(amount).toFixed(2)}`;
+  };
+
   // Handle tab change
   const handleTabChange = (event, newValue) => {
     setTabValue(newValue);
@@ -471,7 +477,7 @@ const AllReservations = () => {
                 <TableCell>Check-Out</TableCell>
                 <TableCell>Nights</TableCell>
                 <TableCell>Guests</TableCell>
-                <TableCell>Amount</TableCell>
+                <TableCell>Amount (LKR)</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell align="center">Actions</TableCell>
               </TableRow>
@@ -499,7 +505,7 @@ const AllReservations = () => {
                 data.data.map((reservation) => (
                   <TableRow key={reservation._id} hover>
                     <TableCell>
-                      <Typography fontWeight="bold" color="primary">
+                      <Typography fontWeight="bold" color={theme.palette.secondary.main}>
                         {reservation.reservationNumber}
                       </Typography>
                     </TableCell>
@@ -513,15 +519,25 @@ const AllReservations = () => {
                         </Typography>
                       </Box>
                     </TableCell>
-                    <TableCell>{formatDate(reservation.checkInDate)}</TableCell>
-                    <TableCell>{formatDate(reservation.checkOutDate)}</TableCell>
+                    <TableCell>
+                      {formatDate(reservation.checkInDate)}
+                      <Typography variant="caption" display="block" color="text.secondary">
+                        {reservation.checkInTime || "14:00"}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>
+                      {formatDate(reservation.checkOutDate)}
+                      <Typography variant="caption" display="block" color="text.secondary">
+                        {reservation.checkOutTime || "12:00"}
+                      </Typography>
+                    </TableCell>
                     <TableCell>{reservation.nights || 'N/A'}</TableCell>
                     <TableCell>
                       {`${reservation.adults + (reservation.children || 0)} (${reservation.adults}A, ${reservation.children || 0}C)`}
                     </TableCell>
                     <TableCell>
                       <Typography fontWeight="bold">
-                        ${reservation.totalAmount?.toFixed(2) || 'N/A'}
+                        {formatCurrency(reservation.totalAmount)}
                       </Typography>
                     </TableCell>
                     <TableCell>
@@ -534,6 +550,8 @@ const AllReservations = () => {
                           fontWeight: 'bold',
                           textTransform: 'capitalize',
                           minWidth: 100,
+                          border: `1px solid ${getStatusColor(reservation.status)}40`,
+                          boxShadow: `0 0 2px ${getStatusColor(reservation.status)}30`,
                         }}
                       />
                     </TableCell>

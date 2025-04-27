@@ -188,11 +188,11 @@ const ReservationDetails = () => {
 
     // Format currency
     const formatCurrency = (amount) => {
-        return new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD",
+        return new Intl.NumberFormat("en-LK", {
+          style: "currency",
+          currency: "LKR",
         }).format(amount);
-    };
+      };
 
     if (isLoading) {
         return (

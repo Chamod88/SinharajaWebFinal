@@ -219,11 +219,11 @@ const InvoiceDetail = () => {
 
     // Format currency
     const formatCurrency = (amount) => {
-        return new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD",
+        return new Intl.NumberFormat("en-LK", {
+          style: "currency",
+          currency: "LKR",
         }).format(amount);
-    };
+      };
 
     // Get color for status chip
     const getStatusColor = (status) => {

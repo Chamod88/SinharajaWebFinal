@@ -522,11 +522,12 @@ const CreateInvoice = () => {
 
     // Format currency
     const formatCurrency = (amount) => {
-        return new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD",
+        return new Intl.NumberFormat("en-LK", {
+          style: "currency",
+          currency: "LKR",
         }).format(amount);
-    };
+      };
+      
 
     // Loading state
     if (isEditMode && isLoadingInvoice) {
@@ -1067,7 +1068,7 @@ const CreateInvoice = () => {
                                                                     startAdornment:
                                                                         (
                                                                             <InputAdornment position="start">
-                                                                                $
+                                                                                LKR
                                                                             </InputAdornment>
                                                                         ),
                                                                 }}

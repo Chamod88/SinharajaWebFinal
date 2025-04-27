@@ -323,11 +323,11 @@ const InvoiceList = () => {
 
     // Format currency
     const formatCurrency = (amount) => {
-        return new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD",
+        return new Intl.NumberFormat("en-LK", {
+          style: "currency",
+          currency: "LKR",
         }).format(amount);
-    };
+      };
 
     return (
         <Box m="1.5rem 2.5rem">

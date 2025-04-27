@@ -69,7 +69,7 @@ const PackageList = () => {
     // Fetch packages data with sorting options
     const { data, isLoading, refetch } = useGetPackagesQuery({
         active: showInactive ? undefined : true,
-        sort: 'popular', // Sort by popular first, then creation date
+        sort: "popular", // Sort by popular first, then creation date
     });
 
     // API mutations
@@ -166,9 +166,9 @@ const PackageList = () => {
 
     // Format currency
     const formatCurrency = (amount) => {
-        return new Intl.NumberFormat("en-US", {
+        return new Intl.NumberFormat("en-LK", {
             style: "currency",
-            currency: "USD",
+            currency: "LKR",
         }).format(amount);
     };
 
@@ -220,8 +220,11 @@ const PackageList = () => {
                         onClick={handleCreatePackage}
                         sx={{
                             backgroundColor: theme.palette.secondary.main,
-                            color: theme.palette.mode === "dark" ? theme.palette.grey[0] : theme.palette.grey[900],
-                            '&:hover': {
+                            color:
+                                theme.palette.mode === "dark"
+                                    ? theme.palette.grey[0]
+                                    : theme.palette.grey[900],
+                            "&:hover": {
                                 backgroundColor: theme.palette.secondary[400],
                             },
                         }}
@@ -237,21 +240,21 @@ const PackageList = () => {
                     <CircularProgress color="secondary" />
                 </Box>
             ) : !data || !data.data || data.data.length === 0 ? (
-                <Paper 
-                    sx={{ 
-                        p: 3, 
-                        textAlign: "center", 
+                <Paper
+                    sx={{
+                        p: 3,
+                        textAlign: "center",
                         bgcolor: theme.palette.background.alt,
-                        borderRadius: 2
+                        borderRadius: 2,
                     }}
                 >
-                    <ImageNotSupported 
-                        sx={{ 
-                            fontSize: 60, 
-                            color: theme.palette.secondary.main, 
-                            opacity: 0.6, 
-                            mb: 2 
-                        }} 
+                    <ImageNotSupported
+                        sx={{
+                            fontSize: 60,
+                            color: theme.palette.secondary.main,
+                            opacity: 0.6,
+                            mb: 2,
+                        }}
                     />
                     <Typography variant="h6" color="textSecondary" gutterBottom>
                         No packages found
@@ -261,11 +264,14 @@ const PackageList = () => {
                         color="secondary"
                         startIcon={<Add />}
                         onClick={handleCreatePackage}
-                        sx={{ 
+                        sx={{
                             mt: 2,
                             backgroundColor: theme.palette.secondary.main,
-                            color: theme.palette.mode === "dark" ? theme.palette.grey[0] : theme.palette.grey[900],
-                            '&:hover': {
+                            color:
+                                theme.palette.mode === "dark"
+                                    ? theme.palette.grey[0]
+                                    : theme.palette.grey[900],
+                            "&:hover": {
                                 backgroundColor: theme.palette.secondary[400],
                             },
                         }}
@@ -357,7 +363,10 @@ const PackageList = () => {
                                             height: "100%",
                                             objectFit: "cover",
                                         }}
-                                        image={packageItem.imageUrl || "https://source.unsplash.com/random?villa"}
+                                        image={
+                                            packageItem.imageUrl ||
+                                            "https://source.unsplash.com/random?villa"
+                                        }
                                         alt={packageItem.title}
                                         onError={handleImageError}
                                     />
@@ -367,7 +376,8 @@ const PackageList = () => {
                                             bottom: 0,
                                             left: 0,
                                             right: 0,
-                                            background: "linear-gradient(transparent, rgba(0,0,0,0.7))",
+                                            background:
+                                                "linear-gradient(transparent, rgba(0,0,0,0.7))",
                                             height: "50%",
                                         }}
                                     />
@@ -406,7 +416,10 @@ const PackageList = () => {
                                             component="span"
                                             sx={{ ml: 0.5 }}
                                         >
-                                            /{formatPriceType(packageItem.priceType)}
+                                            /
+                                            {formatPriceType(
+                                                packageItem.priceType
+                                            )}
                                         </Typography>
                                     </Box>
 
@@ -433,15 +446,15 @@ const PackageList = () => {
                                     <Typography
                                         variant="subtitle2"
                                         gutterBottom
-                                        sx={{ fontWeight: 'bold' }}
+                                        sx={{ fontWeight: "bold" }}
                                     >
                                         Includes:
                                     </Typography>
 
                                     {packageItem.includes &&
                                     packageItem.includes.length > 0 ? (
-                                        <Box 
-                                            sx={{ 
+                                        <Box
+                                            sx={{
                                                 mt: 1,
                                                 maxHeight: "80px",
                                                 overflow: "auto",
@@ -450,10 +463,13 @@ const PackageList = () => {
                                                     width: "4px",
                                                 },
                                                 "&::-webkit-scrollbar-thumb": {
-                                                    backgroundColor: theme.palette.mode === "dark" ? 
-                                                        "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)",
+                                                    backgroundColor:
+                                                        theme.palette.mode ===
+                                                        "dark"
+                                                            ? "rgba(255,255,255,0.2)"
+                                                            : "rgba(0,0,0,0.2)",
                                                     borderRadius: "10px",
-                                                }
+                                                },
                                             }}
                                         >
                                             {packageItem.includes.map(
@@ -467,10 +483,15 @@ const PackageList = () => {
                                                         sx={{
                                                             mr: 0.5,
                                                             mb: 0.5,
-                                                            borderColor: theme.palette.secondary.main,
-                                                            "& .MuiChip-label": {
-                                                                fontSize: "0.75rem",
-                                                            }
+                                                            borderColor:
+                                                                theme.palette
+                                                                    .secondary
+                                                                    .main,
+                                                            "& .MuiChip-label":
+                                                                {
+                                                                    fontSize:
+                                                                        "0.75rem",
+                                                                },
                                                         }}
                                                     />
                                                 )
@@ -551,7 +572,10 @@ const PackageList = () => {
                 onClose={handleMenuClose}
             >
                 <MenuItem onClick={handleEditPackage}>
-                    <Edit fontSize="small" sx={{ mr: 1, color: theme.palette.secondary.main }} />
+                    <Edit
+                        fontSize="small"
+                        sx={{ mr: 1, color: theme.palette.secondary.main }}
+                    />
                     Edit Package
                 </MenuItem>
                 <MenuItem
@@ -589,14 +613,14 @@ const PackageList = () => {
             </Menu>
 
             {/* Delete Confirmation Dialog */}
-            <Dialog 
-                open={deleteDialogOpen} 
+            <Dialog
+                open={deleteDialogOpen}
                 onClose={handleDeleteDialogClose}
                 PaperProps={{
                     sx: {
                         bgcolor: theme.palette.background.alt,
                         borderRadius: 2,
-                    }
+                    },
                 }}
             >
                 <DialogTitle>Delete Package</DialogTitle>
@@ -607,10 +631,7 @@ const PackageList = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button 
-                        onClick={handleDeleteDialogClose} 
-                        color="inherit"
-                    >
+                    <Button onClick={handleDeleteDialogClose} color="inherit">
                         Cancel
                     </Button>
                     <Button
