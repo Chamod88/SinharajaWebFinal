@@ -72,11 +72,14 @@ export const createReservation = asyncHandler(async (req, res) => {
         }
     }
 
-    // Check availability (for a single villa setup)
-    // Important: Do NOT pass checkInTime and checkOutTime as parameters here
-    // The method signature only accepts checkInDate, checkOutDate, and excludeReservationId
+    // Check availability with time parameters
     const { available, conflictingReservation } =
-        await Reservation.checkAvailability(checkInDate, checkOutDate);
+        await Reservation.checkAvailability(
+            checkInDate, 
+            checkOutDate, 
+            checkInTime || "14:00", 
+            checkOutTime || "12:00"
+        );
 
     if (!available) {
         return res.status(400).json({
@@ -88,6 +91,8 @@ export const createReservation = asyncHandler(async (req, res) => {
                           conflictingReservation.reservationNumber,
                       checkInDate: conflictingReservation.checkInDate,
                       checkOutDate: conflictingReservation.checkOutDate,
+                      checkInTime: conflictingReservation.checkInTime,
+                      checkOutTime: conflictingReservation.checkOutTime
                   }
                 : null,
         });
@@ -292,20 +297,42 @@ export const updateReservation = asyncHandler(async (req, res) => {
         }
     }
 
-    // If dates are being updated, check for conflicting reservations
-    if (req.body.checkInDate || req.body.checkOutDate) {
+    // If dates or times are being updated, check for conflicting reservations
+    if (req.body.checkInDate || req.body.checkOutDate || req.body.checkInTime || req.body.checkOutTime) {
         const checkInDate = req.body.checkInDate || reservation.checkInDate;
         const checkOutDate = req.body.checkOutDate || reservation.checkOutDate;
+        const checkInTime = req.body.checkInTime || reservation.checkInTime || "14:00";
+        const checkOutTime = req.body.checkOutTime || reservation.checkOutTime || "12:00";
 
         // Validate check-in and check-out dates
         const checkIn = new Date(checkInDate);
         const checkOut = new Date(checkOutDate);
 
-        if (checkIn >= checkOut) {
+        if (checkIn > checkOut) {
             return res.status(400).json({
                 success: false,
                 message: "Check-out date must be after check-in date",
             });
+        }
+
+        // Check for same-day reservation with proper time validation
+        if (
+            checkIn.getFullYear() === checkOut.getFullYear() &&
+            checkIn.getMonth() === checkOut.getMonth() &&
+            checkIn.getDate() === checkOut.getDate()
+        ) {
+            // Convert times to minutes for comparison
+            const inTimeParts = checkInTime.split(":").map(Number);
+            const outTimeParts = checkOutTime.split(":").map(Number);
+            const inTimeMinutes = inTimeParts[0] * 60 + inTimeParts[1];
+            const outTimeMinutes = outTimeParts[0] * 60 + outTimeParts[1];
+
+            if (outTimeMinutes <= inTimeMinutes) {
+                return res.status(400).json({
+                    success: false,
+                    message: "For same-day reservations, check-out time must be after check-in time",
+                });
+            }
         }
 
         // Check for conflicts with other reservations
@@ -313,17 +340,21 @@ export const updateReservation = asyncHandler(async (req, res) => {
             await Reservation.checkAvailability(
                 checkInDate,
                 checkOutDate,
+                checkInTime,
+                checkOutTime,
                 req.params.id // Exclude current reservation from check
             );
 
         if (!available) {
             return res.status(400).json({
                 success: false,
-                message: "The villa is already reserved for these dates",
+                message: "The villa is already reserved for these dates and times",
                 reservation: {
                     reservationNumber: conflictingReservation.reservationNumber,
                     checkInDate: conflictingReservation.checkInDate,
                     checkOutDate: conflictingReservation.checkOutDate,
+                    checkInTime: conflictingReservation.checkInTime,
+                    checkOutTime: conflictingReservation.checkOutTime
                 },
             });
         }

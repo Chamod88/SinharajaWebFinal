@@ -32,7 +32,7 @@ export const checkAvailability = asyncHandler(async (req, res) => {
     const endDate = new Date(checkOutDate);
 
     // Date validation
-    if (startDate >= endDate) {
+    if (startDate > endDate) {
         return res.status(400).json({
             success: false,
             message: "Check-out date must be after check-in date",
@@ -69,62 +69,25 @@ export const checkAvailability = asyncHandler(async (req, res) => {
             const resCheckIn = new Date(reservation.checkInDate);
             const resCheckOut = new Date(reservation.checkOutDate);
             
-            // If dates are the same, check times
+            // Check for same-day check-in/check-out scenarios
             if (isSameDay(startDate, resCheckOut)) {
                 // New check-in is on the same day as an existing check-out
                 // Compare times: new check-in must be after existing check-out
                 const existingCheckOutTime = reservation.checkOutTime || "12:00";
-                return compareTimeStrings(checkInTime, existingCheckOutTime) <= 0;
+                return compareTimeStrings(checkInTime, existingCheckOutTime) < 0;
             }
             
             if (isSameDay(endDate, resCheckIn)) {
                 // New check-out is on the same day as an existing check-in
                 // Compare times: new check-out must be before existing check-in
                 const existingCheckInTime = reservation.checkInTime || "14:00";
-                return compareTimeStrings(checkOutTime, existingCheckInTime) >= 0;
+                return compareTimeStrings(checkOutTime, existingCheckInTime) > 0;
             }
             
             // For all other cases (non-edge), if there's date overlap, it's a conflict
             return (resCheckIn < endDate && resCheckOut > startDate);
         });
 
-        // For time-specific check
-        const timeConflicts = [];
-        
-        // Check for time conflicts on same day checkins/checkouts
-        for (const existing of existingReservations) {
-            // Check if this is a same-day check-in/check-out conflict
-            if (isSameDay(startDate, new Date(existing.checkOutDate))) {
-                // Existing reservation check-out day is same as new check-in day
-                // Compare times: new check-in time must be after existing check-out time
-                const existingCheckOutTime = existing.checkOutTime || "12:00";
-                
-                if (compareTimeStrings(checkInTime, existingCheckOutTime) <= 0) {
-                    timeConflicts.push({
-                        date: format(startDate, "yyyy-MM-dd"),
-                        conflictType: "checkInConflict",
-                        message: `Check-in time (${checkInTime}) is before previous guest's check-out time (${existingCheckOutTime})`,
-                        reservationNumber: existing.reservationNumber
-                    });
-                }
-            }
-            
-            if (isSameDay(endDate, new Date(existing.checkInDate))) {
-                // Existing reservation check-in day is same as new check-out day
-                // Compare times: new check-out time must be before existing check-in time
-                const existingCheckInTime = existing.checkInTime || "14:00";
-                
-                if (compareTimeStrings(checkOutTime, existingCheckInTime) >= 0) {
-                    timeConflicts.push({
-                        date: format(endDate, "yyyy-MM-dd"),
-                        conflictType: "checkOutConflict",
-                        message: `Check-out time (${checkOutTime}) is after next guest's check-in time (${existingCheckInTime})`,
-                        reservationNumber: existing.reservationNumber
-                    });
-                }
-            }
-        }
-        
         // Check blocked dates in the availability collection
         const { isAvailable, unavailableDates } =
             await Availability.checkAvailability(startDate, endDate);
@@ -136,32 +99,26 @@ export const checkAvailability = asyncHandler(async (req, res) => {
         });
 
         // Check if the villa is already booked
-        const isAlreadyBooked = existingReservations.length > 0 && timeConflicts.length === 0;
-        
-        // Time conflicts take precedence over full-day bookings
-        const hasTimeConflicts = timeConflicts.length > 0;
+        const isAlreadyBooked = existingReservations.length > 0;
 
         // Format response
         const response = {
             success: true,
-            isAvailable: isAvailable && !isAlreadyBooked && !hasTimeConflicts,
+            isAvailable: isAvailable && !isAlreadyBooked,
             checkInDate: format(startDate, "yyyy-MM-dd"),
             checkOutDate: format(endDate, "yyyy-MM-dd"),
             checkInTime,
             checkOutTime,
             dates: dateRange.map((date) => format(date, "yyyy-MM-dd")),
             message:
-                isAvailable && !isAlreadyBooked && !hasTimeConflicts
+                isAvailable && !isAlreadyBooked
                     ? "Villa is available for your selected dates and times"
                     : "Villa is not available for the selected dates and times",
         };
 
         // Add details about why it's unavailable
         if (!response.isAvailable) {
-            if (hasTimeConflicts) {
-                response.reason = "Time conflict with existing reservations";
-                response.timeConflicts = timeConflicts;
-            } else if (isAlreadyBooked) {
+            if (isAlreadyBooked) {
                 response.reason = "The villa is already booked for these dates";
                 response.existingReservation =
                     existingReservations[0]?.reservationNumber;
@@ -181,7 +138,6 @@ export const checkAvailability = asyncHandler(async (req, res) => {
         });
     }
 });
-
 
 /**
  * @desc    Get availability calendar for admin view
