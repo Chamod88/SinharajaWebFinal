@@ -129,10 +129,10 @@ const Login = () => {
             >
                 <Box sx={{ textAlign: "center", mb: 3 }}>
                     <AdminPanelSettings
-                        color="primary"
+                        color="secondary"
                         sx={{ fontSize: 50, mb: 1 }}
                     />
-                    <Typography variant="h4" fontWeight="bold" color="primary">
+                    <Typography variant="h4" fontWeight="bold" color="secondary">
                         Admin Login
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
@@ -225,7 +225,7 @@ const Login = () => {
                             to="/forgot-password"
                             variant="body2"
                             underline="hover"
-                            color="primary"
+                            color="secondary"
                         >
                             Forgot password?
                         </Link>
@@ -247,11 +247,12 @@ const Login = () => {
                         sx={{
                             mt: 1,
                             py: 1.2,
-                            bgcolor: theme.palette.primary.main,
+                            bgcolor: theme.palette.secondary.main,
                             "&:hover": {
-                                bgcolor: theme.palette.primary[600],
+                                bgcolor: theme.palette.secondary[600],
                             },
                         }}
+                        color="secondary"
                     >
                         {loading ? "Logging in..." : "Login"}
                     </Button>

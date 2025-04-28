@@ -11,3 +11,28 @@ body,
     padding: 0;
     font-family: 'Inter', sans-serif;
 }
+
+
+/* Adding custom styles for Material UI inputs */
+.MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+    border-color: var(--mui-palette-secondary-main) !important;
+}
+
+.MuiInputLabel-root.Mui-focused {
+    color: var(--mui-palette-secondary-main) !important;
+}
+
+.MuiInputBase-input::placeholder {
+    color: var(--mui-palette-secondary-light) !important;
+    opacity: 0.7;
+}
+
+/* For filled variant */
+.MuiFilledInput-root.Mui-focused {
+    border-bottom-color: var(--mui-palette-secondary-main) !important;
+}
+
+/* For standard variant */
+.MuiInput-root.Mui-focused:after {
+    border-bottom-color: var(--mui-palette-secondary-main) !important;
+}
