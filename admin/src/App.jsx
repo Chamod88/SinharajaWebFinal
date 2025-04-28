@@ -17,6 +17,10 @@ import CreateInvoice from "./scenes/invoice/CreateInvoice";
 import PackageList from "./scenes/packages/packageList";
 import PackageForm from "./scenes/packages/packageForm";
 import AddOnList from "./scenes/AddOn/AddOnList";
+import GalleryManager from "./scenes/gallery/GalleryManager";
+import GalleryUpload from "./scenes/gallery/GalleryUpload";
+import GalleryEdit from "./scenes/gallery/GalleryEdit";
+
 
 // Auth components
 import Login from "./scenes/auth/Login";
@@ -100,6 +104,18 @@ function App() {
                             <Route
                                 path="/new-add-on"
                                 element={<AddOnList />}
+                            />
+                            <Route 
+                                path="/gallery" 
+                                element={<GalleryManager />} 
+                            />
+                            <Route 
+                                path="/gallery/upload" 
+                                element={<GalleryUpload />} 
+                            />
+                            <Route 
+                                path="/gallery/edit/:id" 
+                                element={<GalleryEdit />} 
                             />
                         </Route>
 

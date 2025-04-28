@@ -316,14 +316,63 @@ export const api = createApi({
 
         // Gallery endpoints
         getGalleryImages: build.query({
-            query: ({ category }) => ({
-                url: "api/gallery",
-                method: "GET",
-                params: { category },
-            }),
+            query: ({ category, active, sort } = {}) => {
+                const params = {};
+                if (category) params.category = category;
+                if (active !== undefined) params.active = active;
+                if (sort) params.sort = sort;
+                
+                return {
+                    url: "api/gallery",
+                    method: "GET",
+                    params
+                };
+            },
             providesTags: ["Gallery"],
         }),
-        uploadImage: build.mutation({
+        getGalleryImage: build.query({
+            query: (id) => `api/gallery/${id}`,
+            providesTags: ["Gallery"],
+        }),
+        createGalleryImage: build.mutation({
+            query: (galleryData) => ({
+                url: "api/gallery",
+                method: "POST",
+                body: galleryData,
+            }),
+            invalidatesTags: ["Gallery"],
+        }),
+        updateGalleryImage: build.mutation({
+            query: ({ id, ...galleryData }) => ({
+                url: `api/gallery/${id}`,
+                method: "PATCH",
+                body: galleryData,
+            }),
+            invalidatesTags: ["Gallery"],
+        }),
+        deleteGalleryImage: build.mutation({
+            query: (id) => ({
+                url: `api/gallery/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["Gallery"],
+        }),
+        toggleGalleryImageStatus: build.mutation({
+            query: (id) => ({
+                url: `api/gallery/${id}/toggle-status`,
+                method: "PATCH",
+            }),
+            invalidatesTags: ["Gallery"],
+        }),
+        updateGalleryPositions: build.mutation({
+            query: (positions) => ({
+                url: "api/gallery/update-positions",
+                method: "PATCH",
+                body: { positions },
+            }),
+            invalidatesTags: ["Gallery"],
+        }),
+        uploadGalleryImage: build.mutation({
             query: (formData) => ({
                 url: "api/gallery/upload",
                 method: "POST",
@@ -367,5 +416,11 @@ export const {
     useMarkInvoiceAsPaidMutation,
     useSendInvoiceEmailMutation,
     useGetGalleryImagesQuery,
-    useUploadImageMutation,
+    useGetGalleryImageQuery,
+    useCreateGalleryImageMutation,
+    useUpdateGalleryImageMutation,
+    useDeleteGalleryImageMutation,
+    useToggleGalleryImageStatusMutation,
+    useUpdateGalleryPositionsMutation,
+    useUploadGalleryImageMutation,
 } = api;
