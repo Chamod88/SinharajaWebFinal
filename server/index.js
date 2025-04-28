@@ -11,6 +11,7 @@ import { fileURLToPath } from "url";
 import uploadRoutes from './routes/uploadRoutes.js';
 import addOnRoutes from './routes/addOnRoutes.js'; 
 import authRoutes from './routes/authRoutes.js';
+import galleryRoutes from "./routes/galleryRoutes.js";
 
 // Import the DB connection function
 import connectDB from "./config/db.js";
@@ -60,6 +61,7 @@ app.use("/api/invoices", invoiceRoutes);
 app.use("/api/packages", packageRoutes);
 app.use('/api/upload', uploadRoutes); 
 app.use("/api/addons", addOnRoutes);
+app.use("/api/gallery", galleryRoutes);
 
 
 // Serve static assets in production
