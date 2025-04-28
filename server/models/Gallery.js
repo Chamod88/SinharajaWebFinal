@@ -6,8 +6,8 @@ const GallerySchema = new Schema(
   {
     title: {
       type: String,
-      required: [true, 'Image title is required'],
-      trim: true
+      trim: true,
+      default: ''
     },
     imageUrl: {
       type: String,
@@ -26,7 +26,8 @@ const GallerySchema = new Schema(
     },
     description: {
       type: String,
-      trim: true
+      trim: true,
+      default: ''
     },
     isActive: {
       type: Boolean,

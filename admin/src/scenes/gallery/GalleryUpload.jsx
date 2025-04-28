@@ -1,31 +1,30 @@
-/* eslint-disable no-unused-vars */
 import React, { useState, useRef } from "react";
 import {
   Box,
   Button,
   Card,
   CardContent,
-  Container,
   Divider,
   FormControl,
-  FormHelperText,
   Grid,
+  IconButton,
   InputLabel,
   MenuItem,
   Select,
   Snackbar,
   Alert,
-  TextField,
-  Typography,
   LinearProgress,
+  Typography,
   useTheme,
-  Switch,
-  FormControlLabel,
+  Stack,
+  ImageList,
+  ImageListItem,
 } from "@mui/material";
 import {
   CloudUpload as CloudUploadIcon,
   Save as SaveIcon,
   ArrowBack as ArrowBackIcon,
+  Clear as ClearIcon,
 } from "@mui/icons-material";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
@@ -38,64 +37,81 @@ const GalleryUpload = () => {
   const fileInputRef = useRef(null);
   
   // State
-  const [formData, setFormData] = useState({
-    title: "",
-    category: "other",
-    description: "",
-    isActive: true,
-  });
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState(null);
+  const [category, setCategory] = useState("other");
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [imagePreviews, setImagePreviews] = useState([]);
   const [alert, setAlert] = useState({ open: false, message: "", severity: "success" });
-  const [errors, setErrors] = useState({});
+  const [error, setError] = useState("");
   
   // RTK Query hooks
   const [uploadGalleryImage, { isLoading }] = useUploadGalleryImageMutation();
   
-  // Handle form field changes
-  const handleChange = (e) => {
-    const { name, value, checked } = e.target;
-    setFormData({
-      ...formData,
-      [name]: name === "isActive" ? checked : value,
-    });
+  // Handle file selection
+  const handleFileChange = (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
     
-    // Clear error when field is updated
-    if (errors[name]) {
-      setErrors({ ...errors, [name]: "" });
+    // Validate files
+    const validTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    
+    // Check for valid files
+    const invalidFiles = files.filter(
+      file => !validTypes.includes(file.type) || file.size > maxSize
+    );
+    
+    if (invalidFiles.length > 0) {
+      setError(
+        "Some files were rejected. Please only upload images (JPEG, PNG, GIF, WEBP) under 5MB."
+      );
+      
+      // Filter out invalid files
+      const validFiles = files.filter(
+        file => validTypes.includes(file.type) && file.size <= maxSize
+      );
+      
+      if (validFiles.length === 0) return;
+      
+      // Process only valid files
+      setSelectedFiles(prevFiles => [...prevFiles, ...validFiles]);
+      processFiles(validFiles);
+    } else {
+      // All files are valid
+      setError("");
+      setSelectedFiles(prevFiles => [...prevFiles, ...files]);
+      processFiles(files);
     }
   };
   
-  // Handle file selection
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  // Process files to create previews
+  const processFiles = (files) => {
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreviews(prev => [...prev, {
+          id: Date.now() + Math.random().toString(36).substring(2, 9),
+          src: reader.result,
+          name: file.name
+        }]);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+  
+  // Remove a file from selection
+  const removeFile = (previewId) => {
+    const previewIndex = imagePreviews.findIndex(p => p.id === previewId);
+    if (previewIndex === -1) return;
     
-    // Validate file type
-    const validTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-    if (!validTypes.includes(file.type)) {
-      setErrors({ ...errors, file: "Please select a valid image file (JPEG, PNG, GIF, WEBP)" });
-      return;
-    }
+    // Remove from previews
+    setImagePreviews(prev => prev.filter(p => p.id !== previewId));
     
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setErrors({ ...errors, file: "File size should not exceed 5MB" });
-      return;
-    }
-    
-    // Clear file error
-    setErrors({ ...errors, file: "" });
-    
-    // Set selected file
-    setSelectedFile(file);
-    
-    // Create image preview
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setImagePreview(reader.result);
-    };
-    reader.readAsDataURL(file);
+    // Remove corresponding file
+    setSelectedFiles(prev => {
+      const newFiles = [...prev];
+      newFiles.splice(previewIndex, 1);
+      return newFiles;
+    });
   };
   
   // Trigger file input click
@@ -103,43 +119,27 @@ const GalleryUpload = () => {
     fileInputRef.current.click();
   };
   
-  // Validate form
-  const validateForm = () => {
-    const newErrors = {};
-    
-    if (!formData.title.trim()) {
-      newErrors.title = "Title is required";
-    }
-    
-    if (!selectedFile) {
-      newErrors.file = "Please select an image to upload";
-    }
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-  
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!validateForm()) {
+    if (selectedFiles.length === 0) {
+      setError("Please select at least one image to upload");
       return;
     }
     
     // Create form data for upload
     const uploadData = new FormData();
-    uploadData.append("image", selectedFile);
-    uploadData.append("title", formData.title);
-    uploadData.append("category", formData.category);
-    uploadData.append("description", formData.description);
-    uploadData.append("isActive", formData.isActive);
+    selectedFiles.forEach(file => {
+      uploadData.append("images", file);
+    });
+    uploadData.append("category", category);
     
     try {
       const result = await uploadGalleryImage(uploadData).unwrap();
       setAlert({
         open: true,
-        message: "Image uploaded successfully!",
+        message: `${result.data.length} ${result.data.length === 1 ? 'image' : 'images'} uploaded successfully!`,
         severity: "success",
       });
       
@@ -150,7 +150,7 @@ const GalleryUpload = () => {
     } catch (error) {
       setAlert({
         open: true,
-        message: `Failed to upload image: ${error.data?.message || error.message}`,
+        message: `Failed to upload images: ${error.data?.message || error.message}`,
         severity: "error",
       });
     }
@@ -159,7 +159,7 @@ const GalleryUpload = () => {
   return (
     <Box m="1.5rem 2.5rem">
       <FlexBetween>
-        <Header title="Upload Image" subtitle="Add a new image to the website gallery" />
+        <Header title="Upload Images" subtitle="Add new images to the website gallery" />
         <Button
           variant="outlined"
           component={Link}
@@ -174,89 +174,13 @@ const GalleryUpload = () => {
         <CardContent>
           <form onSubmit={handleSubmit}>
             <Grid container spacing={3}>
-              {/* Image Upload Section */}
-              <Grid item xs={12} md={6}>
-                <Box
-                  sx={{
-                    border: `1px dashed ${theme.palette.primary.main}`,
-                    borderRadius: 1,
-                    p: 3,
-                    textAlign: "center",
-                    height: "100%",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "center",
-                    alignItems: "center",
-                  }}
-                >
-                  {imagePreview ? (
-                    <Box
-                      sx={{
-                        position: "relative",
-                        width: "100%",
-                        height: "300px",
-                        backgroundImage: `url(${imagePreview})`,
-                        backgroundSize: "contain",
-                        backgroundPosition: "center",
-                        backgroundRepeat: "no-repeat",
-                        mb: 2,
-                      }}
-                    />
-                  ) : (
-                    <CloudUploadIcon
-                      sx={{ fontSize: 64, color: "text.secondary", mb: 2 }}
-                    />
-                  )}
-                  
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileChange}
-                    style={{ display: "none" }}
-                    ref={fileInputRef}
-                  />
-                  
-                  <Button
-                    variant="contained"
-                    onClick={handleBrowseClick}
-                    disabled={isLoading}
-                  >
-                    {imagePreview ? "Change Image" : "Select Image"}
-                  </Button>
-                  
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                    Supported formats: JPEG, PNG, GIF, WEBP (max 5MB)
-                  </Typography>
-                  
-                  {errors.file && (
-                    <Typography variant="body2" color="error" sx={{ mt: 1 }}>
-                      {errors.file}
-                    </Typography>
-                  )}
-                </Box>
-              </Grid>
-              
-              {/* Form Fields */}
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Image Title"
-                  name="title"
-                  value={formData.title}
-                  onChange={handleChange}
-                  margin="normal"
-                  error={!!errors.title}
-                  helperText={errors.title}
-                  disabled={isLoading}
-                  required
-                />
-                
-                <FormControl fullWidth margin="normal">
+              {/* Category Selection */}
+              <Grid item xs={12}>
+                <FormControl fullWidth>
                   <InputLabel>Category</InputLabel>
                   <Select
-                    name="category"
-                    value={formData.category}
-                    onChange={handleChange}
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
                     label="Category"
                     disabled={isLoading}
                   >
@@ -268,49 +192,125 @@ const GalleryUpload = () => {
                     <MenuItem value="other">Other</MenuItem>
                   </Select>
                 </FormControl>
-                
-                <TextField
-                  fullWidth
-                  label="Description"
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  margin="normal"
-                  multiline
-                  rows={4}
-                  disabled={isLoading}
-                  placeholder="Optional description for the image"
-                />
-                
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={formData.isActive}
-                      onChange={handleChange}
-                      name="isActive"
-                      color="primary"
-                      disabled={isLoading}
-                    />
-                  }
-                  label="Active (visible on website)"
-                  sx={{ mt: 2 }}
-                />
-                
-                <Box mt={3}>
-                  {isLoading && <LinearProgress sx={{ mb: 2 }} />}
+              </Grid>
+              
+              {/* Image Upload Section */}
+              <Grid item xs={12}>
+                <Box
+                  sx={{
+                    border: `2px dashed ${theme.palette.primary.main}`,
+                    borderRadius: 2,
+                    p: 4,
+                    textAlign: "center",
+                    backgroundColor: theme.palette.mode === 'dark' 
+                      ? 'rgba(255, 255, 255, 0.05)' 
+                      : 'rgba(0, 0, 0, 0.02)',
+                    mb: 3
+                  }}
+                >
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    style={{ display: "none" }}
+                    ref={fileInputRef}
+                    multiple
+                  />
+                  
+                  <CloudUploadIcon sx={{ fontSize: 64, color: "primary.main", mb: 2 }} />
+                  
+                  <Typography variant="h5" gutterBottom>
+                    Drag & Drop Images
+                  </Typography>
+                  
+                  <Typography variant="body1" color="text.secondary" paragraph>
+                    or
+                  </Typography>
                   
                   <Button
-                    type="submit"
                     variant="contained"
-                    color="primary"
-                    startIcon={<SaveIcon />}
-                    fullWidth
+                    onClick={handleBrowseClick}
                     disabled={isLoading}
-                    size="large"
+                    sx={{ px: 4, py: 1.5 }}
                   >
-                    {isLoading ? "Uploading..." : "Upload Image"}
+                    Browse Files
                   </Button>
+                  
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                    Supported formats: JPEG, PNG, GIF, WEBP (max 5MB per image)
+                  </Typography>
+                  
+                  {error && (
+                    <Typography variant="body2" color="error" sx={{ mt: 1 }}>
+                      {error}
+                    </Typography>
+                  )}
                 </Box>
+                
+                {/* Selected Images Preview */}
+                {imagePreviews.length > 0 && (
+                  <Box sx={{ mt: 3 }}>
+                    <Typography variant="h6" gutterBottom>
+                      Selected Images ({imagePreviews.length})
+                    </Typography>
+                    
+                    <ImageList cols={4} gap={12} sx={{ maxHeight: 400, overflow: 'auto' }}>
+                      {imagePreviews.map((preview) => (
+                        <ImageListItem key={preview.id} sx={{ position: 'relative' }}>
+                          <img
+                            src={preview.src}
+                            alt={preview.name}
+                            loading="lazy"
+                            style={{ height: 120, objectFit: 'cover', borderRadius: '4px' }}
+                          />
+                          <IconButton
+                            size="small"
+                            onClick={() => removeFile(preview.id)}
+                            sx={{
+                              position: 'absolute',
+                              top: 4,
+                              right: 4,
+                              bgcolor: 'rgba(0, 0, 0, 0.5)',
+                              '&:hover': {
+                                bgcolor: 'rgba(0, 0, 0, 0.7)',
+                              },
+                              color: 'white',
+                              p: '4px',
+                            }}
+                          >
+                            <ClearIcon fontSize="small" />
+                          </IconButton>
+                        </ImageListItem>
+                      ))}
+                    </ImageList>
+                  </Box>
+                )}
+              </Grid>
+              
+              {/* Submit Button */}
+              <Grid item xs={12}>
+                <Divider sx={{ mb: 2 }} />
+                
+                {isLoading && (
+                  <Box sx={{ width: '100%', mb: 2 }}>
+                    <LinearProgress />
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'center' }}>
+                      Uploading {selectedFiles.length} {selectedFiles.length === 1 ? 'image' : 'images'}...
+                    </Typography>
+                  </Box>
+                )}
+                
+                <Button
+                  type="submit"
+                  variant="contained"
+                  color="primary"
+                  startIcon={<SaveIcon />}
+                  disabled={isLoading || selectedFiles.length === 0}
+                  size="large"
+                  fullWidth
+                >
+                  {isLoading ? "Uploading..." : "Upload Images"}
+                </Button>
               </Grid>
             </Grid>
           </form>

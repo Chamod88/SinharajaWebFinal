@@ -1,15 +1,9 @@
 /* eslint-disable no-unused-vars */
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Box,
   Button,
-  Card,
-  CardActions,
-  CardContent,
-  CardMedia,
-  Chip,
   CircularProgress,
-  Container,
   Dialog,
   DialogActions,
   DialogContent,
@@ -20,160 +14,51 @@ import {
   Grid,
   IconButton,
   InputLabel,
+  ImageList,
+  ImageListItem,
   MenuItem,
   Select,
   Snackbar,
   Alert,
   Typography,
   useTheme,
+  useMediaQuery,
 } from "@mui/material";
 import {
   Add as AddIcon,
   Delete as DeleteIcon,
-  Edit as EditIcon,
   ToggleOn as ToggleOnIcon,
   ToggleOff as ToggleOffIcon,
-  Visibility as VisibilityIcon,
-  DragIndicator as DragIndicatorIcon,
-  Save as SaveIcon,
 } from "@mui/icons-material";
 import { Link, useNavigate } from "react-router-dom";
-import { DndProvider, useDrag, useDrop } from "react-dnd";
-import { HTML5Backend } from "react-dnd-html5-backend";
 import Header from "@/components/Header";
 import FlexBetween from "@/components/FlexBetween";
 import {
   useGetGalleryImagesQuery,
   useDeleteGalleryImageMutation,
   useToggleGalleryImageStatusMutation,
-  useUpdateGalleryPositionsMutation,
 } from "@/state/api";
-
-// DnD Item Types
-const ItemTypes = {
-  GALLERY_ITEM: "galleryItem",
-};
-
-// Draggable Gallery Item
-const DraggableGalleryItem = ({
-  image,
-  index,
-  handleDelete,
-  handleToggleStatus,
-  moveItem,
-}) => {
-  const theme = useTheme();
-  
-  // DnD setup
-  const [{ isDragging }, drag, dragPreview] = useDrag(() => ({
-    type: ItemTypes.GALLERY_ITEM,
-    item: { id: image._id, index },
-    collect: (monitor) => ({
-      isDragging: monitor.isDragging(),
-    }),
-  }));
-
-  const [, drop] = useDrop({
-    accept: ItemTypes.GALLERY_ITEM,
-    hover: (item, monitor) => {
-      if (!drag) {
-        return;
-      }
-      const dragIndex = item.index;
-      const hoverIndex = index;
-
-      // Don't replace items with themselves
-      if (dragIndex === hoverIndex) {
-        return;
-      }
-
-      moveItem(dragIndex, hoverIndex);
-      
-      // Update the dragged item's index
-      item.index = hoverIndex;
-    },
-  });
-
-  return (
-    <Card 
-      ref={(node) => drag(drop(node))}
-      sx={{
-        opacity: isDragging ? 0.5 : 1,
-        cursor: "move",
-        transition: "all 0.2s ease",
-        "&:hover": {
-          boxShadow: 3,
-        }
-      }}
-    >
-      <CardMedia
-        component="img"
-        height="140"
-        image={image.imageUrl}
-        alt={image.title}
-      />
-      <CardContent sx={{ pb: 1 }}>
-        <Typography variant="h5" noWrap title={image.title}>
-          {image.title}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" noWrap>
-          {image.description || "No description"}
-        </Typography>
-        <Box sx={{ mt: 1 }}>
-          <Chip 
-            label={image.category} 
-            size="small" 
-            sx={{ mr: 0.5 }}
-          />
-          <Chip 
-            label={image.isActive ? 'Active' : 'Inactive'} 
-            color={image.isActive ? 'success' : 'default'}
-            size="small" 
-          />
-        </Box>
-      </CardContent>
-      <CardActions disableSpacing>
-        <IconButton 
-          aria-label="toggle status" 
-          onClick={() => handleToggleStatus(image._id)}
-          color={image.isActive ? "success" : "default"}
-        >
-          {image.isActive ? <ToggleOnIcon /> : <ToggleOffIcon />}
-        </IconButton>
-        <IconButton 
-          aria-label="edit" 
-          component={Link} 
-          to={`/gallery/edit/${image._id}`}
-          color="primary"
-        >
-          <EditIcon />
-        </IconButton>
-        <IconButton 
-          aria-label="delete" 
-          onClick={() => handleDelete(image._id)}
-          color="error"
-        >
-          <DeleteIcon />
-        </IconButton>
-        <Box sx={{ flex: 1 }}></Box>
-        <DragIndicatorIcon color="action" sx={{ mr: 1 }} />
-      </CardActions>
-    </Card>
-  );
-};
 
 const GalleryManager = () => {
   const theme = useTheme();
   const navigate = useNavigate();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isTablet = useMediaQuery(theme.breakpoints.down('md'));
   
   // State
   const [category, setCategory] = useState("all");
   const [sortOrder, setSortOrder] = useState("sortOrder");
   const [images, setImages] = useState([]);
-  const [positionsChanged, setPositionsChanged] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteImageId, setDeleteImageId] = useState(null);
   const [alert, setAlert] = useState({ open: false, message: "", severity: "success" });
+  
+  // Calculate columns based on screen size
+  const getCols = () => {
+    if (isMobile) return 2;
+    if (isTablet) return 3;
+    return 4;
+  };
   
   // RTK Query hooks
   const { data: galleryData, isLoading, refetch } = useGetGalleryImagesQuery({ 
@@ -183,13 +68,11 @@ const GalleryManager = () => {
   
   const [deleteGalleryImage] = useDeleteGalleryImageMutation();
   const [toggleGalleryImageStatus] = useToggleGalleryImageStatusMutation();
-  const [updateGalleryPositions, { isLoading: isSaving }] = useUpdateGalleryPositionsMutation();
   
   // Update local images state when data changes
   useEffect(() => {
     if (galleryData?.data) {
       setImages(galleryData.data);
-      setPositionsChanged(false);
     }
   }, [galleryData]);
   
@@ -235,52 +118,6 @@ const GalleryManager = () => {
     }
   };
   
-  // Handle image reordering
-  const moveItem = useCallback((dragIndex, hoverIndex) => {
-    setImages((prevImages) => {
-      const newImages = [...prevImages];
-      const draggedItem = newImages[dragIndex];
-      
-      // Remove the item from its original position
-      newImages.splice(dragIndex, 1);
-      
-      // Insert it at the new position
-      newImages.splice(hoverIndex, 0, draggedItem);
-      
-      // Update sort orders
-      newImages.forEach((item, index) => {
-        item.sortOrder = index;
-      });
-      
-      setPositionsChanged(true);
-      return newImages;
-    });
-  }, []);
-  
-  // Save positions to backend
-  const savePositions = async () => {
-    try {
-      const positions = images.map((image, index) => ({
-        id: image._id,
-        sortOrder: index
-      }));
-      
-      await updateGalleryPositions(positions).unwrap();
-      setPositionsChanged(false);
-      setAlert({ 
-        open: true, 
-        message: "Image order saved successfully", 
-        severity: "success" 
-      });
-    } catch (error) {
-      setAlert({ 
-        open: true, 
-        message: `Failed to save image order: ${error.data?.message || error.message}`, 
-        severity: "error" 
-      });
-    }
-  };
-  
   return (
     <Box m="1.5rem 2.5rem">
       <Header title="Gallery Manager" subtitle="Manage website gallery images" />
@@ -304,34 +141,9 @@ const GalleryManager = () => {
               <MenuItem value="other">Other</MenuItem>
             </Select>
           </FormControl>
-          
-          <FormControl sx={{ minWidth: 150 }}>
-            <InputLabel>Sort By</InputLabel>
-            <Select
-              value={sortOrder}
-              label="Sort By"
-              onChange={(e) => setSortOrder(e.target.value)}
-            >
-              <MenuItem value="sortOrder">Custom Order</MenuItem>
-              <MenuItem value="newest">Newest First</MenuItem>
-              <MenuItem value="oldest">Oldest First</MenuItem>
-              <MenuItem value="title">Title</MenuItem>
-            </Select>
-          </FormControl>
         </Box>
         
         <Box>
-          {positionsChanged && (
-            <Button 
-              variant="contained" 
-              startIcon={<SaveIcon />}
-              onClick={savePositions}
-              disabled={isSaving}
-              sx={{ mr: 2 }}
-            >
-              Save Order
-            </Button>
-          )}
           <Button
             variant="contained"
             color="primary"
@@ -339,7 +151,7 @@ const GalleryManager = () => {
             component={Link}
             to="/gallery/upload"
           >
-            Upload Image
+            Upload Images
           </Button>
         </Box>
       </FlexBetween>
@@ -366,25 +178,71 @@ const GalleryManager = () => {
             component={Link}
             to="/gallery/upload"
           >
-            Upload Image
+            Upload Images
           </Button>
         </Box>
       ) : (
-        <DndProvider backend={HTML5Backend}>
-          <Grid container spacing={3}>
-            {images.map((image, index) => (
-              <Grid item key={image._id} xs={12} sm={6} md={4} lg={3}>
-                <DraggableGalleryItem
-                  image={image}
-                  index={index}
-                  handleDelete={handleDeleteClick}
-                  handleToggleStatus={handleToggleStatus}
-                  moveItem={moveItem}
-                />
-              </Grid>
-            ))}
-          </Grid>
-        </DndProvider>
+        <ImageList cols={getCols()} gap={12}>
+          {images.map((image) => (
+            <ImageListItem key={image._id} sx={{ position: 'relative', overflow: 'hidden' }}>
+              <img
+                src={image.imageUrl}
+                alt={image.title || 'Gallery image'}
+                loading="lazy"
+                style={{ 
+                  width: '100%', 
+                  height: '100%', 
+                  objectFit: 'cover',
+                  borderRadius: '8px',
+                  opacity: image.isActive ? 1 : 0.6
+                }}
+              />
+              <Box
+                sx={{
+                  position: 'absolute',
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  bgcolor: 'rgba(0,0,0,0.6)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: '8px',
+                  borderBottomLeftRadius: '8px',
+                  borderBottomRightRadius: '8px',
+                }}
+              >
+                <IconButton
+                  size="small"
+                  onClick={() => handleToggleStatus(image._id)}
+                  sx={{ color: image.isActive ? 'success.light' : 'grey.500' }}
+                >
+                  {image.isActive ? <ToggleOnIcon /> : <ToggleOffIcon />}
+                </IconButton>
+                <IconButton
+                  size="small"
+                  onClick={() => handleDeleteClick(image._id)}
+                  sx={{ color: 'error.light' }}
+                >
+                  <DeleteIcon />
+                </IconButton>
+              </Box>
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                  bgcolor: 'primary.main',
+                  color: 'white',
+                  padding: '2px 8px',
+                  fontSize: '0.7rem',
+                  borderBottomLeftRadius: '8px',
+                }}
+              >
+                {image.category}
+              </Box>
+            </ImageListItem>
+          ))}
+        </ImageList>
       )}
       
       {/* Delete Confirmation Dialog */}

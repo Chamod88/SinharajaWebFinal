@@ -305,62 +305,68 @@ export const updateGalleryPositions = asyncHandler(async (req, res) => {
   }
 });
 
+
 /**
- * @desc    Upload image to Cloudinary and create gallery entry
+ * @desc    Upload multiple images to Cloudinary and create gallery entries
  * @route   POST /api/gallery/upload
  * @access  Private/Admin
  */
 export const uploadGalleryImage = asyncHandler(async (req, res) => {
-  if (!req.file) {
+  if (!req.files || req.files.length === 0) {
     return res.status(400).json({
       success: false,
-      message: 'Please upload an image file'
+      message: 'Please upload at least one image file'
     });
   }
 
   try {
-    // Get file buffer data from multer
-    const fileBuffer = req.file.buffer;
-    
-    // Convert buffer to base64 string for Cloudinary
-    const fileStr = `data:${req.file.mimetype};base64,${fileBuffer.toString('base64')}`;
-    
-    // Set folder based on category
     const category = req.body.category || 'other';
     const folder = `SinharajaGeoDom/gallery/${category}`;
+    const uploadedImages = [];
     
-    // Upload to Cloudinary
-    const uploadResult = await cloudinary.uploader.upload(fileStr, {
-      folder,
-      resource_type: 'image',
-      transformation: [
-        { width: 1200, crop: 'limit' },  // Limit width to 1200px
-        { quality: 'auto:good' },        // Auto optimize quality
-        { format: 'auto' }               // Auto select best format
-      ]
-    });
+    // Process each file
+    for (const file of req.files) {
+      // Get file buffer data from multer
+      const fileBuffer = file.buffer;
+      
+      // Convert buffer to base64 string for Cloudinary
+      const fileStr = `data:${file.mimetype};base64,${fileBuffer.toString('base64')}`;
+      
+      // Upload to Cloudinary
+      const uploadResult = await cloudinary.uploader.upload(fileStr, {
+        folder,
+        resource_type: 'image',
+        transformation: [
+          { width: 1200, crop: 'limit' },  // Limit width to 1200px
+          { quality: 'auto:good' },        // Auto optimize quality
+          { format: 'auto' }               // Auto select best format
+        ]
+      });
 
-    // Create gallery entry in database
-    const galleryImage = await Gallery.create({
-      title: req.body.title || req.file.originalname,
-      imageUrl: uploadResult.secure_url,
-      publicId: uploadResult.public_id,
-      category,
-      description: req.body.description || '',
-      isActive: req.body.isActive !== 'false',
-      createdBy: req.user?.id || 'system'
-    });
+      // Create gallery entry in database
+      const galleryImage = await Gallery.create({
+        title: file.originalname || 'Untitled',
+        imageUrl: uploadResult.secure_url,
+        publicId: uploadResult.public_id,
+        category,
+        description: req.body.description || '',
+        isActive: req.body.isActive !== 'false',
+        createdBy: req.user?.id || 'system'
+      });
+      
+      uploadedImages.push(galleryImage);
+    }
 
     res.status(201).json({
       success: true,
-      message: 'Image uploaded successfully',
-      data: galleryImage
+      message: `${uploadedImages.length} ${uploadedImages.length === 1 ? 'image' : 'images'} uploaded successfully`,
+      data: uploadedImages
     });
   } catch (error) {
     console.error('Cloudinary upload error:', error);
     res.status(500).json({
       success: false,
-      message: 'Error uploading image',
+      message: 'Error uploading images',
       error: error.message
     });
   }

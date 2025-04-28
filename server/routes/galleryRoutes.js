@@ -48,6 +48,6 @@ router.patch('/:id/toggle-status', toggleGalleryImageStatus);
 router.patch('/update-positions', updateGalleryPositions);
 
 // Upload route with multer middleware
-router.post('/upload', upload.single('image'), uploadGalleryImage);
+router.post('/upload', upload.array('images', 10), uploadGalleryImage);
 
 export default router;
