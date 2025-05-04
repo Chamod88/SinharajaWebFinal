@@ -146,24 +146,28 @@ const NewReservation = () => {
     }, [isEditMode, existingReservation]);
 
     // Set default package when packages data loads
-    // Set default package when packages data loads
+    // Modify the useEffect hook in NewReservation.jsx to safely handle potential undefined values
+
     useEffect(() => {
         if (
             packagesData?.data?.length > 0 &&
             !reservationData.packageId &&
             !isEditMode
         ) {
-            // Find the basic package or use the first one
+            // Find the basic package or use the first one - with safer property access
             const basicPackage = packagesData.data.find(
                 (pkg) =>
                     pkg._id === "basic" ||
-                    (pkg.name && pkg.name.toLowerCase().includes("basic"))
+                    (pkg.title && pkg.title.toLowerCase().includes("basic")) || // Check title field
+                    (pkg.name && pkg.name.toLowerCase().includes("basic")) // Also check name field
             );
+
             setReservationData((prev) => ({
                 ...prev,
                 packageId: basicPackage
-                    ? basicPackage._id
-                    : packagesData.data[0]._id,
+                    ? basicPackage._id || basicPackage.packageId // Try both potential ID fields
+                    : packagesData.data[0]._id ||
+                      packagesData.data[0].packageId,
             }));
         }
     }, [packagesData, reservationData.packageId, isEditMode]);
@@ -283,91 +287,110 @@ const NewReservation = () => {
 
     const handleSubmit = async () => {
         try {
-            // Create a formatted copy of the data with proper types
+            // Format the data if needed (e.g., date conversion)
             const formattedData = {
                 ...reservationData,
-                // Convert Date objects to ISO strings
-                checkInDate:
-                    reservationData.checkInDate instanceof Date
-                        ? reservationData.checkInDate.toISOString()
-                        : reservationData.checkInDate,
-                checkOutDate:
-                    reservationData.checkOutDate instanceof Date
-                        ? reservationData.checkOutDate.toISOString()
-                        : reservationData.checkOutDate,
-
+                // Convert Date objects to ISO strings if needed
+                checkInDate: reservationData.checkInDate instanceof Date
+                    ? reservationData.checkInDate.toISOString()
+                    : reservationData.checkInDate,
+                checkOutDate: reservationData.checkOutDate instanceof Date
+                    ? reservationData.checkOutDate.toISOString()
+                    : reservationData.checkOutDate,
                 // Ensure numeric fields are numbers
                 adults: parseInt(reservationData.adults) || 1,
                 children: parseInt(reservationData.children) || 0,
-
                 // Ensure addOns is an array
                 addOns: Array.isArray(reservationData.addOns)
                     ? reservationData.addOns
-                    : reservationData.addOns
-                    ? [reservationData.addOns]
-                    : [],
-
+                    : reservationData.addOns ? [reservationData.addOns] : [],
                 // Ensure boolean values
                 advancePaymentDone: Boolean(reservationData.advancePaymentDone),
             };
-
-            // Log the formatted data (helpful for debugging)
+    
             console.log("Submitting reservation data:", formattedData);
-
+    
+            let response;
+            
             if (isEditMode) {
                 // Update existing reservation
-                const response = await updateReservation({
+                response = await updateReservation({
                     id, // Add the ID for the update endpoint
                     ...formattedData,
                 }).unwrap();
-
+                
                 setNotification({
                     open: true,
                     message: "Reservation updated successfully!",
                     severity: "success",
                 });
-
+                
                 // Navigate back to reservation details
                 setTimeout(() => navigate(`/reservations/${id}`), 1500);
             } else {
-                // Create new reservation
-                const response = await createReservation(
-                    formattedData
-                ).unwrap();
-
-                setNotification({
-                    open: true,
-                    message: "Reservation created successfully!",
-                    severity: "success",
-                });
-
-                // Reset form after successful submission
-                const defaultPackageId =
-                    packagesData?.data?.length > 0
-                        ? packagesData.data.find(
-                              (pkg) =>
-                                  pkg.id === "basic" ||
-                                  pkg.name.toLowerCase().includes("basic")
-                          )?.id || packagesData.data[0].id
+                // Create new reservation - add explicit logging for debugging
+                console.log("Creating new reservation with data:", formattedData);
+                
+                try {
+                    // Create new reservation with proper error handling
+                    response = await createReservation(formattedData).unwrap();
+                    console.log("Reservation created successfully:", response);
+                    
+                    setNotification({
+                        open: true,
+                        message: "Reservation created successfully!",
+                        severity: "success",
+                    });
+                    
+                    // Reset form after successful submission
+                    const defaultPackageId = packagesData?.data?.length > 0
+                        ? packagesData.data.find(pkg => 
+                            pkg.packageId === "basic" || 
+                            (pkg.title && pkg.title.toLowerCase().includes("basic"))
+                        )?.packageId || packagesData.data[0].packageId
                         : "";
-
-                setReservationData({
-                    ...initialFormState,
-                    packageId: defaultPackageId,
-                });
-                setActiveStep(0);
+                    
+                    setReservationData({
+                        ...initialFormState,
+                        packageId: defaultPackageId,
+                    });
+                    setActiveStep(0);
+                    
+                } catch (innerError) {
+                    console.error("Inner error creating reservation:", innerError);
+                    throw innerError; // Re-throw to be caught by outer catch
+                }
             }
         } catch (error) {
             console.error("Reservation operation error:", error);
-
-            // Enhanced error message handling
-            const errorMsg = error.data?.errors
-                ? `Validation errors: ${error.data.errors
-                      .map((e) => e.message)
-                      .join(", ")}`
-                : error.data?.message ||
-                  `Failed to ${isEditMode ? "update" : "create"} reservation`;
-
+            
+            // Enhanced error message handling with better details
+            let errorMsg = "";
+            
+            if (error.data && error.data.errors && Array.isArray(error.data.errors)) {
+                // Format validation errors nicely
+                errorMsg = `Validation errors: ${error.data.errors
+                    .map(e => e.message)
+                    .join(", ")}`;
+            } else if (error.data && error.data.message) {
+                // Use server-provided error message
+                errorMsg = error.data.message;
+            } else if (error.status === 201) {
+                // If status is 201 but reached catch block, it's likely a parsing error
+                console.warn("Received 201 success status but caught in error handler");
+                
+                setNotification({
+                    open: true,
+                    message: "Reservation may have been created successfully, but there was an issue processing the response.",
+                    severity: "warning",
+                });
+                
+                return; // Don't show error notification
+            } else {
+                // Generic error message
+                errorMsg = `Failed to ${isEditMode ? "update" : "create"} reservation: ${error.message || "Unknown error"}`;
+            }
+            
             setNotification({
                 open: true,
                 message: errorMsg,
