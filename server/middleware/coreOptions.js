@@ -13,7 +13,8 @@ const corsOptions = {
         'https://www.sinharajageodome.com', 
         'https://sinharajageodome.com/admin', 
         'https://www.sinharajageodome.com/admin',   
-        'https:/server.sinharajageodome.com',// Production frontend
+        'https:/server.sinharajageodome.com',
+        'https://admin.sinharajageodome.com/'// Production frontend
         // Add any other domains that need access to your API
       ];
       
