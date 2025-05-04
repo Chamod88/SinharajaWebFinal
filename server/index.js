@@ -77,6 +77,12 @@ if (process.env.NODE_ENV === "production") {
 // Error handling middleware (should be after all routes)
 app.use(errorHandler);
 
+app.get('/', (req, res) => {
+    res.status(200).json({ 
+      message: 'API is running', 
+    });
+  });
+
 // Handle unmatched routes
 app.use("*", (req, res) => {
     res.status(404).json({
