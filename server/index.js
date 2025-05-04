@@ -8,9 +8,9 @@ import bodyParser from "body-parser";
 import cookieParser from "cookie-parser";
 import path from "path";
 import { fileURLToPath } from "url";
-import uploadRoutes from './routes/uploadRoutes.js';
-import addOnRoutes from './routes/addOnRoutes.js'; 
-import authRoutes from './routes/authRoutes.js';
+import uploadRoutes from "./routes/uploadRoutes.js";
+import addOnRoutes from "./routes/addOnRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 import galleryRoutes from "./routes/galleryRoutes.js";
 
 // Import the DB connection function
@@ -52,17 +52,15 @@ app.use(trimRequestBody); // Trim string values in request body
 // Apply rate limiting
 app.use(apiLimiter);
 
-
 // API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/reservations", reservationRoutes);
 app.use("/api/availability", availabilityRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/packages", packageRoutes);
-app.use('/api/upload', uploadRoutes); 
+app.use("/api/upload", uploadRoutes);
 app.use("/api/addons", addOnRoutes);
 app.use("/api/gallery", galleryRoutes);
-
 
 // Serve static assets in production
 if (process.env.NODE_ENV === "production") {
@@ -77,11 +75,11 @@ if (process.env.NODE_ENV === "production") {
 // Error handling middleware (should be after all routes)
 app.use(errorHandler);
 
-app.get('/', (req, res) => {
-    res.status(200).json({ 
-      message: 'API is running', 
+app.get("/", (req, res) => {
+    res.status(200).json({
+        message: "API is running",
     });
-  });
+});
 
 // Handle unmatched routes
 app.use("*", (req, res) => {
@@ -96,7 +94,7 @@ const startServer = async () => {
     try {
         await connectDB(); // Connect to MongoDB
 
-        const User = (await import('./models/User.js')).default;
+        const User = (await import("./models/User.js")).default;
         await User.createDefaultAdmin();
 
         // Start the server after successful DB connection

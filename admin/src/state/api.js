@@ -31,11 +31,6 @@ export const api = createApi({
         "Availability",
     ],
     endpoints: (build) => ({
-        // User endpoints
-        getUser: build.query({
-            query: (id) => `general/user/${id}`,
-            providesTags: ["User"],
-        }),
 
         // Reservation endpoints
         getReservations: build.query({
@@ -384,7 +379,6 @@ export const api = createApi({
 });
 
 export const {
-    useGetUserQuery,
     useGetReservationsQuery,
     useGetReservationQuery,
     useCreateReservationMutation,
