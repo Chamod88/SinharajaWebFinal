@@ -35,7 +35,7 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import FlexBetween from "./FlexBetween";
 import { useDispatch } from "react-redux";
-import Logo from "@/assets/logo/logo.PNG";
+import Logo from "@/assets/logo/logo.png";
 import { useLazyLogoutQuery, logoutAction } from "@/state/authSlice";
 // Define the navigation structure with collapsible sections
 const navSections = [
