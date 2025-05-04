@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
     Grid,
     Paper,
@@ -8,6 +8,10 @@ import {
     Box,
     useTheme,
     Chip,
+    FormControlLabel,
+    Switch,
+    TextField,
+    InputAdornment,
 } from "@mui/material";
 import { format } from "date-fns";
 import FlexBetween from "@/components/FlexBetween";
@@ -20,6 +24,11 @@ const ConfirmationStep = ({
     isEditMode = false,
 }) => {
     const theme = useTheme();
+    
+    // Add state for custom total amount
+    const [customTotal, setCustomTotal] = useState(null);
+    const [isCustomPrice, setIsCustomPrice] = useState(false);
+    const [calculatedTotal, setCalculatedTotal] = useState(0);
 
     // Calculate nights
     const startDate = new Date(reservationData.checkInDate);
@@ -35,6 +44,47 @@ const ConfirmationStep = ({
     const selectedAddOns = reservationData.addOns
         .map((id) => addOns?.find((a) => a._id === id))
         .filter((addon) => addon); // Filter out any undefined values
+    
+    // Calculate and update total amount when relevant inputs change
+    useEffect(() => {
+        // Calculate package cost - using actual package price
+        const packagePrice = selectedPackage ? selectedPackage.price * nights : 0;
+        
+        // Calculate add-ons cost - using actual add-on prices
+        const addOnsTotal = selectedAddOns ? selectedAddOns.reduce((total, addon) => {
+            return total + (addon.price || 0);
+        }, 0) : 0;
+        
+        // Calculate total
+        const total = packagePrice + addOnsTotal;
+        setCalculatedTotal(total);
+        
+        // Update reservation data with calculated total if not using custom price
+        if (!isCustomPrice) {
+            setReservationData(prev => ({
+                ...prev,
+                totalAmount: total
+            }));
+            setCustomTotal(total);
+        }
+    }, [
+        nights,
+        selectedPackage,
+        selectedAddOns,
+        isCustomPrice,
+        setReservationData
+    ]);
+    
+    // Handle custom price change
+    const handleCustomTotalChange = (e) => {
+        const value = parseFloat(e.target.value);
+        setCustomTotal(value);
+        
+        setReservationData(prev => ({
+            ...prev,
+            totalAmount: value
+        }));
+    };
 
     return (
         <Grid container spacing={3}>
@@ -160,6 +210,93 @@ const ConfirmationStep = ({
                                 </Typography>
                             </Grid>
                         )}
+
+                        <Grid item xs={12}>
+                            <Divider sx={{ my: 1 }} />
+                        </Grid>
+
+                        {/* Price Breakdown Section */}
+                        <Grid item xs={12}>
+                            <Typography variant="h6" gutterBottom>
+                                Price Breakdown
+                            </Typography>
+                            
+                            <Box 
+                                mt={2}
+                                p={2}
+                                bgcolor={theme.palette.background.default}
+                                borderRadius={1}
+                            >
+                                <Grid container spacing={2}>
+                                    {selectedPackage && (
+                                        <Grid item xs={12} sm={6}>
+                                            <Typography variant="subtitle2" color="text.secondary">
+                                                Package ({selectedPackage.name}):
+                                            </Typography>
+                                            <Typography variant="body1" fontWeight="medium">
+                                                LKR {selectedPackage.price} × {nights} night{nights !== 1 ? 's' : ''}
+                                            </Typography>
+                                            <Typography variant="body1" fontWeight="bold" textAlign="right">
+                                                LKR {selectedPackage.price * nights}
+                                            </Typography>
+                                        </Grid>
+                                    )}
+                                    
+                                    {selectedAddOns && selectedAddOns.length > 0 && (
+                                        <Grid item xs={12} sm={6}>
+                                            <Typography variant="subtitle2" color="text.secondary">
+                                                Add-ons:
+                                            </Typography>
+                                            {selectedAddOns.map(addon => (
+                                                <Box key={addon._id} display="flex" justifyContent="space-between">
+                                                    <Typography variant="body1">
+                                                        {addon.name}
+                                                    </Typography>
+                                                    <Typography variant="body1" fontWeight="bold">
+                                                        LKR {addon.price}
+                                                    </Typography>
+                                                </Box>
+                                            ))}
+                                        </Grid>
+                                    )}
+                                    
+                                    <Grid item xs={12}>
+                                        <Divider sx={{ my: 1 }} />
+                                        <Box display="flex" justifyContent="space-between" alignItems="center">
+                                            <Box>
+                                                <FormControlLabel
+                                                    control={
+                                                        <Switch
+                                                            checked={isCustomPrice}
+                                                            onChange={(e) => setIsCustomPrice(e.target.checked)}
+                                                            color="primary"
+                                                        />
+                                                    }
+                                                    label="Custom Price"
+                                                />
+                                            </Box>
+                                            
+                                            {isCustomPrice ? (
+                                                <TextField
+                                                    label="Total Amount"
+                                                    type="number"
+                                                    value={customTotal || 0}
+                                                    onChange={handleCustomTotalChange}
+                                                    InputProps={{
+                                                        startAdornment: <InputAdornment position="start">LKR</InputAdornment>,
+                                                    }}
+                                                    sx={{ width: '200px' }}
+                                                />
+                                            ) : (
+                                                <Typography variant="h6" fontWeight="bold" color="primary">
+                                                    Total: LKR {calculatedTotal}
+                                                </Typography>
+                                            )}
+                                        </Box>
+                                    </Grid>
+                                </Grid>
+                            </Box>
+                        </Grid>
 
                         <Grid item xs={12}>
                             <Divider sx={{ my: 1 }} />
@@ -326,9 +463,8 @@ const ConfirmationStep = ({
 
                         <Grid item xs={12}>
                             <Typography variant="body2" color="text.secondary">
-                                * The total amount will be calculated by the
-                                system based on your selection of dates,
-                                package, and add-ons.
+                                * The total amount is calculated based on your selection of
+                                package, add-ons, and number of nights.
                             </Typography>
                             <Typography variant="body2" color="text.secondary">
                                 * Please review all the information before

@@ -306,10 +306,12 @@ const NewReservation = () => {
                     : reservationData.addOns ? [reservationData.addOns] : [],
                 // Ensure boolean values
                 advancePaymentDone: Boolean(reservationData.advancePaymentDone),
+                // Ensure totalAmount is included - this is crucial
+                totalAmount: parseFloat(reservationData.totalAmount) || 0,
             };
-    
+        
             console.log("Submitting reservation data:", formattedData);
-    
+        
             let response;
             
             if (isEditMode) {
@@ -398,7 +400,6 @@ const NewReservation = () => {
             });
         }
     };
-
     const handleCloseNotification = () => {
         setNotification((prev) => ({
             ...prev,
