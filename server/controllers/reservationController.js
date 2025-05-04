@@ -3,7 +3,11 @@ import Reservation from "../models/Reservation.js";
 import asyncHandler from "../middleware/asyncHandler.js";
 import { calculateTotalAmount } from "../utils/calculateTotalAmount.js";
 import { startOfMonth, endOfMonth, format } from "date-fns";
-import { normalizeDate, calculateNights, formatDateForDisplay } from '../utils/dateUtils.js';
+import {
+    normalizeDate,
+    calculateNights,
+    formatDateForDisplay,
+} from "../utils/dateUtils.js";
 
 /**
  * @desc    Create a new reservation
@@ -30,8 +34,11 @@ export const createReservation = asyncHandler(async (req, res) => {
         children,
         specialRequests,
         packageId,
+        packagePrice, // Add this to receive package price from frontend
         addOns,
+        addOnPrices, // Add this to receive add-on prices from frontend
         advancePaymentDone,
+        totalAmount, // Use the provided totalAmount from frontend
     } = req.body;
 
     // Normalize the dates by setting the time component to 00:00:00
@@ -75,9 +82,9 @@ export const createReservation = asyncHandler(async (req, res) => {
     // Check availability with time parameters
     const { available, conflictingReservation } =
         await Reservation.checkAvailability(
-            checkInDate, 
-            checkOutDate, 
-            checkInTime || "14:00", 
+            checkInDate,
+            checkOutDate,
+            checkInTime || "14:00",
             checkOutTime || "12:00"
         );
 
@@ -92,19 +99,21 @@ export const createReservation = asyncHandler(async (req, res) => {
                       checkInDate: conflictingReservation.checkInDate,
                       checkOutDate: conflictingReservation.checkOutDate,
                       checkInTime: conflictingReservation.checkInTime,
-                      checkOutTime: conflictingReservation.checkOutTime
+                      checkOutTime: conflictingReservation.checkOutTime,
                   }
                 : null,
         });
     }
 
     // Calculate total amount on the backend
-    const totalAmount = calculateTotalAmount({
-        checkInDate,
-        checkOutDate,
-        packageId,
-        addOns,
-    });
+    const calculatedTotalAmount =
+        totalAmount ||
+        calculateTotalAmount({
+            checkInDate,
+            checkOutDate,
+            packagePrice,
+            addOnPrices,
+        });
 
     // Create the reservation
     const newReservation = await Reservation.create({
@@ -128,7 +137,7 @@ export const createReservation = asyncHandler(async (req, res) => {
         addOns: addOns || [],
         status: advancePaymentDone ? "confirmed" : "pending",
         advancePaymentDone,
-        totalAmount,
+        totalAmount: calculatedTotalAmount,
         createdBy: req.user?.id || "system",
     });
 
@@ -298,11 +307,18 @@ export const updateReservation = asyncHandler(async (req, res) => {
     }
 
     // If dates or times are being updated, check for conflicting reservations
-    if (req.body.checkInDate || req.body.checkOutDate || req.body.checkInTime || req.body.checkOutTime) {
+    if (
+        req.body.checkInDate ||
+        req.body.checkOutDate ||
+        req.body.checkInTime ||
+        req.body.checkOutTime
+    ) {
         const checkInDate = req.body.checkInDate || reservation.checkInDate;
         const checkOutDate = req.body.checkOutDate || reservation.checkOutDate;
-        const checkInTime = req.body.checkInTime || reservation.checkInTime || "14:00";
-        const checkOutTime = req.body.checkOutTime || reservation.checkOutTime || "12:00";
+        const checkInTime =
+            req.body.checkInTime || reservation.checkInTime || "14:00";
+        const checkOutTime =
+            req.body.checkOutTime || reservation.checkOutTime || "12:00";
 
         // Validate check-in and check-out dates
         const checkIn = new Date(checkInDate);
@@ -330,7 +346,8 @@ export const updateReservation = asyncHandler(async (req, res) => {
             if (outTimeMinutes <= inTimeMinutes) {
                 return res.status(400).json({
                     success: false,
-                    message: "For same-day reservations, check-out time must be after check-in time",
+                    message:
+                        "For same-day reservations, check-out time must be after check-in time",
                 });
             }
         }
@@ -348,31 +365,42 @@ export const updateReservation = asyncHandler(async (req, res) => {
         if (!available) {
             return res.status(400).json({
                 success: false,
-                message: "The villa is already reserved for these dates and times",
+                message:
+                    "The villa is already reserved for these dates and times",
                 reservation: {
                     reservationNumber: conflictingReservation.reservationNumber,
                     checkInDate: conflictingReservation.checkInDate,
                     checkOutDate: conflictingReservation.checkOutDate,
                     checkInTime: conflictingReservation.checkInTime,
-                    checkOutTime: conflictingReservation.checkOutTime
+                    checkOutTime: conflictingReservation.checkOutTime,
                 },
             });
         }
     }
 
     // Check if total amount needs to be recalculated
+    // In updateReservation function
+    // Check if total amount needs to be recalculated
     if (
         req.body.checkInDate ||
         req.body.checkOutDate ||
         req.body.packageId ||
-        req.body.addOns
+        req.body.packagePrice ||
+        req.body.addOns ||
+        req.body.addOnPrices
     ) {
-        req.body.totalAmount = calculateTotalAmount({
-            checkInDate: req.body.checkInDate || reservation.checkInDate,
-            checkOutDate: req.body.checkOutDate || reservation.checkOutDate,
-            packageId: req.body.packageId || reservation.packageId,
-            addOns: req.body.addOns || reservation.addOns,
-        });
+        // If totalAmount is explicitly provided in the request, use it
+        if (req.body.totalAmount !== undefined) {
+            // Use the provided totalAmount
+        } else {
+            // Calculate based on the updated data
+            req.body.totalAmount = calculateTotalAmount({
+                checkInDate: req.body.checkInDate || reservation.checkInDate,
+                checkOutDate: req.body.checkOutDate || reservation.checkOutDate,
+                packagePrice: req.body.packagePrice || 0,
+                addOnPrices: req.body.addOnPrices || [],
+            });
+        }
     }
 
     // Update the reservation
@@ -524,7 +552,6 @@ export const getReservation = asyncHandler(async (req, res) => {
     }
 });
 
-
 /**
  * @desc    Get monthly reservation statistics for dashboard
  * @route   GET /api/reservations/monthly-stats
@@ -532,20 +559,20 @@ export const getReservation = asyncHandler(async (req, res) => {
  */
 export const getMonthlyStats = asyncHandler(async (req, res) => {
     const { month, year } = req.query;
-    
+
     // Default to current month if not specified
     const targetDate = new Date();
     if (month && !isNaN(parseInt(month))) {
         targetDate.setMonth(parseInt(month) - 1); // Month is 0-indexed in JavaScript
     }
-    
+
     if (year && !isNaN(parseInt(year))) {
         targetDate.setFullYear(parseInt(year));
     }
-    
+
     const monthStart = startOfMonth(targetDate);
     const monthEnd = endOfMonth(targetDate);
-    
+
     try {
         // Query for current month's reservations
         const monthlyReservations = await Reservation.find({
@@ -557,29 +584,44 @@ export const getMonthlyStats = asyncHandler(async (req, res) => {
                 // Spanning this month
                 {
                     checkInDate: { $lte: monthStart },
-                    checkOutDate: { $gte: monthEnd }
-                }
-            ]
+                    checkOutDate: { $gte: monthEnd },
+                },
+            ],
         }).lean();
-        
+
         // Count reservations by status
-        const pendingCount = monthlyReservations.filter(r => r.status === 'pending').length;
-        const confirmedCount = monthlyReservations.filter(r => r.status === 'confirmed').length;
-        const checkedInCount = monthlyReservations.filter(r => r.status === 'checkedIn').length;
-        const checkedOutCount = monthlyReservations.filter(r => r.status === 'checkedOut').length;
+        const pendingCount = monthlyReservations.filter(
+            (r) => r.status === "pending"
+        ).length;
+        const confirmedCount = monthlyReservations.filter(
+            (r) => r.status === "confirmed"
+        ).length;
+        const checkedInCount = monthlyReservations.filter(
+            (r) => r.status === "checkedIn"
+        ).length;
+        const checkedOutCount = monthlyReservations.filter(
+            (r) => r.status === "checkedOut"
+        ).length;
         const completedCount = checkedInCount + checkedOutCount;
-        const cancelledCount = monthlyReservations.filter(r => r.status === 'cancelled').length;
-        
+        const cancelledCount = monthlyReservations.filter(
+            (r) => r.status === "cancelled"
+        ).length;
+
         // Calculate total revenue
         const totalRevenue = monthlyReservations
-            .filter(r => ['confirmed', 'checkedIn', 'checkedOut'].includes(r.status))
-            .reduce((total, reservation) => total + (reservation.totalAmount || 0), 0);
-        
+            .filter((r) =>
+                ["confirmed", "checkedIn", "checkedOut"].includes(r.status)
+            )
+            .reduce(
+                (total, reservation) => total + (reservation.totalAmount || 0),
+                0
+            );
+
         // Return statistics
         res.status(200).json({
             success: true,
             data: {
-                month: format(targetDate, 'MMMM yyyy'),
+                month: format(targetDate, "MMMM yyyy"),
                 totalReservations: monthlyReservations.length,
                 statusCounts: {
                     pending: pendingCount,
@@ -587,26 +629,37 @@ export const getMonthlyStats = asyncHandler(async (req, res) => {
                     checkedIn: checkedInCount,
                     checkedOut: checkedOutCount,
                     completed: completedCount,
-                    cancelled: cancelledCount
+                    cancelled: cancelledCount,
                 },
                 totalRevenue,
                 pendingReservations: monthlyReservations
-                    .filter(r => r.status === 'pending')
-                    .sort((a, b) => new Date(a.checkInDate) - new Date(b.checkInDate)),
+                    .filter((r) => r.status === "pending")
+                    .sort(
+                        (a, b) =>
+                            new Date(a.checkInDate) - new Date(b.checkInDate)
+                    ),
                 confirmedReservations: monthlyReservations
-                    .filter(r => r.status === 'confirmed')
-                    .sort((a, b) => new Date(a.checkInDate) - new Date(b.checkInDate)),
+                    .filter((r) => r.status === "confirmed")
+                    .sort(
+                        (a, b) =>
+                            new Date(a.checkInDate) - new Date(b.checkInDate)
+                    ),
                 completedReservations: monthlyReservations
-                    .filter(r => ['checkedIn', 'checkedOut'].includes(r.status))
-                    .sort((a, b) => new Date(a.checkInDate) - new Date(b.checkInDate))
-            }
+                    .filter((r) =>
+                        ["checkedIn", "checkedOut"].includes(r.status)
+                    )
+                    .sort(
+                        (a, b) =>
+                            new Date(a.checkInDate) - new Date(b.checkInDate)
+                    ),
+            },
         });
     } catch (error) {
         console.error("Error fetching monthly statistics:", error);
         res.status(500).json({
             success: false,
             message: "Error fetching monthly statistics",
-            error: error.message
+            error: error.message,
         });
     }
 });

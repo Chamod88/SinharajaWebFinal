@@ -72,6 +72,30 @@ const PackagesAddOnsStep = ({
         );
     }
 
+    // Modified handlePackageChange to specifically handle package price data
+    const handlePackageChange = (e) => {
+        const packageId = e.target.value;
+        const selectedPkg = packages.find(pkg => pkg._id === packageId);
+        
+        // Update with package ID and also store the package price
+        handleChange({
+            target: {
+                name: 'packageId',
+                value: packageId
+            }
+        });
+        
+        // Update packagePrice in the reservationData
+        if (selectedPkg) {
+            handleChange({
+                target: {
+                    name: 'packagePrice',
+                    value: selectedPkg.price || 0
+                }
+            });
+        }
+    };
+
     return (
         <Grid container spacing={3}>
             <Grid item xs={12}>
@@ -87,14 +111,18 @@ const PackagesAddOnsStep = ({
                         name="packageId"
                         value={reservationData.packageId}
                         label="Package"
-                        onChange={handleChange}
+                        onChange={handlePackageChange}
                     >
                         {hasPackages ? (
                             packages.map((pkg) => (
-                                <MenuItem key={pkg._id} value={pkg._id}>
+                                <MenuItem 
+                                    key={pkg._id} 
+                                    value={pkg._id}
+                                    data-price={pkg.price}
+                                >
                                     {pkg.name}{" "}
                                     {pkg.price > 0
-                                        ? `(+$${pkg.price}/night)`
+                                        ? `(+LKR ${pkg.price}/night)`
                                         : ""}
                                 </MenuItem>
                             ))
@@ -143,7 +171,29 @@ const PackagesAddOnsStep = ({
                                                 ? `${theme.palette.primary.light}10`
                                                 : "background.paper",
                                     }}
-                                    onClick={() => handleAddOnToggle(addon._id)}
+                                    onClick={() => {
+                                        // Toggle the add-on selection
+                                        handleAddOnToggle(addon._id);
+                                        
+                                        // Update the addOnPrices array
+                                        const updatedAddOns = reservationData.addOns.includes(addon._id)
+                                            ? reservationData.addOns.filter(id => id !== addon._id)
+                                            : [...reservationData.addOns, addon._id];
+                                            
+                                        const updatedAddOnPrices = updatedAddOns
+                                            .map(id => {
+                                                const selectedAddon = addOns.find(a => a._id === id);
+                                                return selectedAddon ? selectedAddon.price : 0;
+                                            });
+                                            
+                                        // Update addOnPrices in reservation data
+                                        handleChange({
+                                            target: {
+                                                name: 'addOnPrices',
+                                                value: updatedAddOnPrices
+                                            }
+                                        });
+                                    }}
                                 >
                                     <Typography variant="subtitle1">
                                         {addon.name}

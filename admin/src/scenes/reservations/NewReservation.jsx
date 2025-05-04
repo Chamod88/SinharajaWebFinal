@@ -297,9 +297,10 @@ const NewReservation = () => {
                 checkOutDate: reservationData.checkOutDate instanceof Date
                     ? reservationData.checkOutDate.toISOString()
                     : reservationData.checkOutDate,
-                // Ensure numeric fields are numbers
+                // Ensure numeric fields are properly parsed
                 adults: parseInt(reservationData.adults) || 1,
                 children: parseInt(reservationData.children) || 0,
+                nights: parseInt(reservationData.nights) || 0,
                 // Ensure addOns is an array
                 addOns: Array.isArray(reservationData.addOns)
                     ? reservationData.addOns
@@ -308,6 +309,9 @@ const NewReservation = () => {
                 advancePaymentDone: Boolean(reservationData.advancePaymentDone),
                 // Ensure totalAmount is included - this is crucial
                 totalAmount: parseFloat(reservationData.totalAmount) || 0,
+                // Include package price and add-on prices
+                packagePrice: reservationData.packagePrice || 0,
+                addOnPrices: reservationData.addOnPrices || []
             };
         
             console.log("Submitting reservation data:", formattedData);
@@ -330,7 +334,7 @@ const NewReservation = () => {
                 // Navigate back to reservation details
                 setTimeout(() => navigate(`/reservations/${id}`), 1500);
             } else {
-                // Create new reservation - add explicit logging for debugging
+                // Create new reservation
                 console.log("Creating new reservation with data:", formattedData);
                 
                 try {
@@ -400,6 +404,8 @@ const NewReservation = () => {
             });
         }
     };
+
+
     const handleCloseNotification = () => {
         setNotification((prev) => ({
             ...prev,

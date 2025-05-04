@@ -63,7 +63,10 @@ const ConfirmationStep = ({
         if (!isCustomPrice) {
             setReservationData(prev => ({
                 ...prev,
-                totalAmount: total
+                totalAmount: total,
+                // Store the package price and add-on prices for backend calculations
+                packagePrice: selectedPackage ? selectedPackage.price : 0,
+                addOnPrices: selectedAddOns ? selectedAddOns.map(addon => addon.price || 0) : []
             }));
             setCustomTotal(total);
         }
