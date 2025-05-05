@@ -20,7 +20,7 @@ const LandingCover = () => {
     const [showVideo, setShowVideo] = useState(false);
     const [placeholderFaded, setPlaceholderFaded] = useState(false);
     const playerRef = useRef(null);
-    
+
     const toggleDropdown = () => {
         setDropdownOpen(!dropdownOpen);
     };
@@ -37,7 +37,7 @@ const LandingCover = () => {
             const videoTimer = setTimeout(() => {
                 setShowVideo(true);
             }, 300);
-            
+
             return () => clearTimeout(videoTimer);
         }
     }, [isLoading]);
@@ -46,7 +46,7 @@ const LandingCover = () => {
     const handleReady = () => {
         console.log("Video is ready to play");
         setVideoLoaded(true);
-        
+
         // Apply playback rate and fade out placeholder
         setTimeout(() => {
             if (playerRef.current) {
@@ -55,36 +55,58 @@ const LandingCover = () => {
                     player.setPlaybackRate(0.75);
                 }
             }
-            
+
             // Fade out the placeholder image
             setPlaceholderFaded(true);
         }, 100);
     };
-    
+
     // Handle buffer start
     const handleBuffer = () => {
         console.log("Video is buffering");
     };
-    
+
     // Handle video playback errors
     const handleError = (error) => {
         console.error("Video playback error:", error);
         // Keep placeholder visible if video fails
         setPlaceholderFaded(false);
     };
-    
+
     // Preload video URL to warm up connection
     useEffect(() => {
         // Create a link prefetch element for the video domain
-        const linkElement = document.createElement('link');
-        linkElement.rel = 'preconnect';
-        linkElement.href = 'https://player.vimeo.com';
+        const linkElement = document.createElement("link");
+        linkElement.rel = "preconnect";
+        linkElement.href = "https://player.vimeo.com";
         document.head.appendChild(linkElement);
-        
+
         return () => {
             document.head.removeChild(linkElement);
         };
     }, []);
+
+    const scrollToFeatureSection = () => {
+        const featureSection = document.querySelector(".most-luxury-section");
+        if (featureSection) {
+            featureSection.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+            });
+        }
+    };
+
+    const scrollToCheckAvailability = () => {
+        const checkAvailabilitySection = document.querySelector(
+            ".check-availability-section"
+        );
+        if (checkAvailabilitySection) {
+            checkAvailabilitySection.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+            });
+        }
+    };
 
     return (
         <>
@@ -93,18 +115,17 @@ const LandingCover = () => {
 
             <div className="relative h-screen flex flex-col items-center justify-center overflow-hidden landing-cover">
                 {/* Static Placeholder Image - always visible initially */}
-                <div 
+                <div
                     className={`absolute inset-0 w-full h-full transition-opacity duration-1000 z-10 ${
-                        placeholderFaded ? 'opacity-0' : 'opacity-100'
+                        placeholderFaded ? "opacity-0" : "opacity-100"
                     }`}
                 >
-                    <img 
-                        src={VideoPlaceholder} 
-                        alt="Sinharaja Geo Dome" 
+                    <img
+                        src={VideoPlaceholder}
+                        alt="Sinharaja Geo Dome"
                         className="w-full h-full object-cover"
                     />
                 </div>
-
                 {/* Video Background - loaded conditionally */}
                 <div className="absolute inset-0 w-full h-full">
                     <div className="w-full h-full pointer-events-none">
@@ -134,7 +155,7 @@ const LandingCover = () => {
                                             playsinline: true,
                                             autopause: false,
                                             dnt: true, // Do Not Track
-                                            quality: 'auto', // Let Vimeo adjust quality based on connection
+                                            quality: "auto", // Let Vimeo adjust quality based on connection
                                         },
                                     },
                                 }}
@@ -148,10 +169,8 @@ const LandingCover = () => {
                         )}
                     </div>
                 </div>
-
                 Overlay
                 <div className="absolute inset-0 bg-black bg-opacity-5 z-20"></div>
-
                 {/* Desktop Navigation */}
                 <nav className="hidden md:flex w-full absolute top-2 left-0 right-0 items-center justify-center p-2 z-30">
                     <div className="flex items-center space-x-32">
@@ -183,7 +202,6 @@ const LandingCover = () => {
                         </a>
                     </div>
                 </nav>
-
                 {/* Mobile Navigation */}
                 <nav className="md:hidden w-full absolute top-0 p-4 z-30 flex justify-between items-center">
                     <img src={Logo} alt="Logo" className="h-12" />
@@ -258,7 +276,6 @@ const LandingCover = () => {
                         </div>
                     )}
                 </nav>
-
                 {/* Hero Content */}
                 <div className="relative z-30 text-center">
                     <p className="text-md font-noraml uppercase text-secondary select-none rounded-full inline-block font-secondary -mb-4">
@@ -268,10 +285,16 @@ const LandingCover = () => {
                         Design Your Dream Vacation
                     </h1>
                     <div className="flex items-center justify-center space-x-4">
-                        <button className="w-48 px-6 py-1 border-2 text-background border-secondary bg-secondary relative font-secondary uppercase text-sm select-none double-border-button">
+                        <button
+                            onClick={scrollToFeatureSection}
+                            className="w-48 px-6 py-1 border-2 text-background border-secondary bg-secondary relative font-secondary uppercase text-sm select-none double-border-button hover:bg-transparent hover:text-secondary transition-all duration-300"
+                        >
                             Discover More
                         </button>
-                        <button className="w-48 px-6 py-1 border-2 text-secondary border-secondary relative font-secondary uppercase text-sm select-none double-border-button">
+                        <button
+                            onClick={scrollToCheckAvailability}
+                            className="w-48 px-6 py-1 border-2 text-secondary border-secondary relative font-secondary uppercase text-sm select-none double-border-button hover:bg-secondary hover:text-background transition-all duration-300"
+                        >
                             Check Availability
                         </button>
                     </div>

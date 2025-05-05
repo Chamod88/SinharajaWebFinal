@@ -101,28 +101,31 @@ function Home() {
     useEffect(() => {
         const observerOptions = {
             root: null,
-            rootMargin: '100px', // Load when within 100px of viewport
-            threshold: 0.1
+            rootMargin: "100px", // Load when within 100px of viewport
+            threshold: 0.1,
         };
 
         const loadImages = (entries, observer) => {
-            entries.forEach(entry => {
+            entries.forEach((entry) => {
                 if (entry.isIntersecting) {
                     const img = entry.target;
-                    const dataSrc = img.getAttribute('data-src');
+                    const dataSrc = img.getAttribute("data-src");
                     if (dataSrc) {
                         img.src = dataSrc;
-                        img.removeAttribute('data-src');
+                        img.removeAttribute("data-src");
                         observer.unobserve(img);
                     }
                 }
             });
         };
 
-        const imgObserver = new IntersectionObserver(loadImages, observerOptions);
-        
+        const imgObserver = new IntersectionObserver(
+            loadImages,
+            observerOptions
+        );
+
         // Find and observe all images with data-src attribute
-        document.querySelectorAll('img[data-src]').forEach(img => {
+        document.querySelectorAll("img[data-src]").forEach((img) => {
             imgObserver.observe(img);
         });
 
@@ -147,7 +150,11 @@ function Home() {
 
             {/* Rest of your content */}
             <div className="relative  mx-auto flex flex-col gap-20 mb-10">
-                <img src={BgImg} className="absolute z-0 opacity-40" alt="Background texture" />
+                <img
+                    src={BgImg}
+                    className="absolute z-0 opacity-40"
+                    alt="Background texture"
+                />
 
                 <div className="container mx-auto pt-20">
                     <p className="font-secondary font-normal text-sm text-secondary w-full md:w-1/2 mx-auto text-center opacity-90">
@@ -162,22 +169,26 @@ function Home() {
 
                 {/* Lazy-loaded components */}
                 <Suspense fallback={<SectionLoader />}>
-                    <FeatureSection
-                        title={
-                            <>
-                                Most Luxury & <br /> Forest View Dome
-                            </>
-                        }
-                        description="Experience the perfect blend of comfort and nature. Enjoy breathtaking views, premium amenities, and a serene atmosphere for an unforgettable stay."
-                        features={[
-                            { icon: LightingIcon, text: "The Best Lighting" },
-                            { icon: PoolIcon, text: "The Best Swimming" },
-                        ]}
-                        images={roomImages.slice(0, 4)} // Limit number of images loaded
-
-                        accentColor="secondary"
-                        textColor="secondary"
-                    />
+                    <div className="most-luxury-section">
+                        <FeatureSection
+                            title={
+                                <>
+                                    Most Luxury & <br /> Forest View Dome
+                                </>
+                            }
+                            description="Experience the perfect blend of comfort and nature. Enjoy breathtaking views, premium amenities, and a serene atmosphere for an unforgettable stay."
+                            features={[
+                                {
+                                    icon: LightingIcon,
+                                    text: "The Best Lighting",
+                                },
+                                { icon: PoolIcon, text: "The Best Swimming" },
+                            ]}
+                            images={roomImages.slice(0, 4)}
+                            accentColor="secondary"
+                            textColor="secondary"
+                        />
+                    </div>
                 </Suspense>
 
                 <Suspense fallback={<SectionLoader />}>
@@ -189,7 +200,6 @@ function Home() {
                             { icon: Food3, text: "Poolside Dining" },
                         ]}
                         images={foodImages.slice(0, 4)} // Limit number of images loaded
-                  
                         isReversed={true}
                         accentColor="secondary"
                         textColor="secondary"
@@ -201,24 +211,26 @@ function Home() {
                 </Suspense>
 
                 <Suspense fallback={<SectionLoader />}>
-                    <CheckAvailability />
+                    <div className="check-availability-section">
+                        <CheckAvailability />
+                    </div>
                 </Suspense>
 
                 <Suspense fallback={<SectionLoader />}>
                     <Gallery />
                 </Suspense>
             </div>
-            
+
             <div className="bg-white">
                 <Suspense fallback={<SectionLoader />}>
                     <Packages />
                 </Suspense>
             </div>
-            
+
             <Suspense fallback={<SectionLoader />}>
                 <ClientTestimonials />
             </Suspense>
-            
+
             <Footer />
         </>
     );
