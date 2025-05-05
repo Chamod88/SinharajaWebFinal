@@ -149,14 +149,14 @@ function Home() {
             <LandingCover />
 
             {/* Rest of your content */}
-            <div className="relative  mx-auto flex flex-col gap-20 mb-10">
+            <div className="relative mx-auto flex flex-col gap-5 md:gap-20 mb-10">
                 <img
                     src={BgImg}
                     className="absolute z-0 opacity-40"
                     alt="Background texture"
                 />
 
-                <div className="container mx-auto pt-20">
+                <div className="container mx-auto pt-20 px-6 md:px-0">
                     <p className="font-secondary font-normal text-sm text-secondary w-full md:w-1/2 mx-auto text-center opacity-90">
                         Discover a sanctuary where timeless luxury meets
                         unparalleled comfort. Nestled in the heart of Sri
@@ -166,7 +166,6 @@ function Home() {
                         every detail is crafted to elevate your stay.
                     </p>
                 </div>
-
                 {/* Lazy-loaded components */}
                 <Suspense fallback={<SectionLoader />}>
                     <div className="most-luxury-section">

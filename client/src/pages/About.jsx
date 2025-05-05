@@ -4,7 +4,6 @@ import PackageSummary from "../components/About/PackageSummary";
 import { FaLeaf, FaHistory, FaAward, FaUsers } from "react-icons/fa";
 
 // Import your images
-import AboutCoverImage from "../assets/bg-img/bg-img.jpg";
 
 function About() {
     return (
@@ -18,11 +17,11 @@ function About() {
             <div className=" h-screen ">
                 {/* Cover Image */}
                 <div className="relative h-[500px] md:h-[600px]">
-                    <img
+                    {/* <img
                         src={AboutCoverImage}
                         alt="Our Luxury Resort"
                         className="w-full h-full object-cover"
-                    />
+                    /> */}
                     <div className="absolute inset-0 bg-black opacity-50"></div>
                 </div>
 

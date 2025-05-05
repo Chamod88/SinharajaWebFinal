@@ -81,7 +81,7 @@ const FeatureSection = ({
 
     return (
         <div
-            className={`relative flex items-center px-10 w-full text-${textColor} py-10 bg-${backgroundColor} ${containerClassName}`}
+            className={`relative flex items-center px-8 sm:px-10 w-full text-${textColor} py-10 bg-${backgroundColor} ${containerClassName}`}
         >
             <div
                 className={`container mx-auto flex ${
@@ -90,9 +90,9 @@ const FeatureSection = ({
                         : "flex-col md:flex-row"
                 } items-center max-w-7xl`}
             >
-                {/* Accent bar */}
+                {/* Accent bar - hidden on mobile */}
                 <div
-                    className={`w-4 h-48 bg-${accentColor} ${
+                    className={`hidden md:block w-4 h-48 bg-${accentColor} ${
                         isReversed ? "md:ml-2 self-start" : "md:mr-2 self-start"
                     }`}
                 ></div>
@@ -144,20 +144,20 @@ const FeatureSection = ({
                 >
                     {/* Heading */}
                     <h1
-                        className={`text-4xl md:text-5xl font-semibold mb-2 uppercase ${titleClassName}`}
+                        className={`text-3xl md:text-4xl lg:text-5xl font-semibold mb-2 uppercase ${titleClassName}`}
                     >
                         {title}
                     </h1>
                     <div>
                         <p
-                            className={`font-secondary font-extralight text-base mb-5 max-w-md mx-auto md:mx-0 text-justify ${descriptionClassName}`}
+                            className={`font-secondary font-extralight text-sm md:text-base mb-5 max-w-md mx-auto md:mx-0 text-center md:text-justify ${descriptionClassName}`}
                         >
                             {description}
                         </p>
 
                         {/* Features */}
                         {features.length > 0 && (
-                            <div className="flex flex-col sm:flex-row justify-around mb-5 sm:justify-start sm:flex-wrap gap-4">
+                            <div className="flex flex-col items-center md:items-start sm:flex-row justify-around mb-5 sm:justify-start sm:flex-wrap gap-4">
                                 {features.map((feature, index) => (
                                     <div
                                         key={index}
@@ -168,14 +168,14 @@ const FeatureSection = ({
                                             "string" ? (
                                                 <img
                                                     src={feature.icon}
-                                                    className="w-8 h-8 mr-2"
+                                                    className="w-6 h-6 md:w-8 md:h-8 mr-2"
                                                     alt={`${feature.text} icon`}
                                                 />
                                             ) : (
                                                 // Support for React component icons
                                                 feature.icon
                                             ))}
-                                        {feature.text}
+                                        <span className="text-sm md:text-base">{feature.text}</span>
                                     </div>
                                 ))}
                             </div>

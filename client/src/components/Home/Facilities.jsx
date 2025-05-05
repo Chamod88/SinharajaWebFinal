@@ -33,29 +33,29 @@ function Facilities() {
     ];
 
     return (
-        <div className="bg-bg px-4 sm:px-10 w-full text-primary py-10 sm:py-20">
-            <h1 className="text-3xl sm:text-5xl font-semibold mb-2 uppercase text-center">
+        <div className="bg-background px-16 sm:px-10 w-full text-primary py-8 sm:py-12 md:py-16 lg:py-20">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-semibold mb-2 uppercase text-center">
                 Our Facilities
             </h1>
 
-            {/* Square 2x2 Grid */}
-            <div className="max-w-7xl mx-auto mt-10">
-                <div className="grid grid-cols-4 sm:grid-cols-4 gap-8">
+            {/* Responsive Grid - 2 columns on mobile, 4 on larger screens */}
+            <div className="max-w-7xl mx-auto mt-6 sm:mt-8 md:mt-10">
+                <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 md:gap-8">
                     {facilitiesData.map((facility, index) => (
                         <div
                             key={index}
-                            className="relative flex flex-col items-center justify-center border border-secondary rounded-lg py-5 sm:py-12 aspect-square"
+                            className="relative flex flex-col items-center justify-center border border-secondary rounded-lg py-10 sm:py-6 md:py-8 lg:py-12 px-2 sm:px-3"
                         >
-                            <div className="absolute top-0 bg-secondary w-1/2 opacity-65 h-2 sm:h-3"></div>
+                            <div className="absolute top-0 bg-secondary w-1/2 opacity-65 h-1 sm:h-2 md:h-3"></div>
                             <img
                                 src={facility.icon}
-                                className="mb-4 sm:mb-8 w-12 sm:w-16"
+                                className="mb-3 sm:mb-4 md:mb-6 lg:mb-8 w-8 sm:w-10 md:w-12 lg:w-16"
                                 alt={facility.title}
                             />
-                            <p className="text-primary text-xl sm:text-2xl lg:text-3xl">
+                            <p className="text-primary text-lg sm:text-xl md:text-2xl lg:text-3xl">
                                 {facility.title}
                             </p>
-                            <p className="font-secondary text-xs sm:text-sm w-10/12 text-center font-extralight mt-2">
+                            <p className="font-secondary text-xs sm:text-sm w-full sm:w-10/12 text-center font-extralight mt-1 sm:mt-2">
                                 {facility.description}
                             </p>
                         </div>
