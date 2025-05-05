@@ -12,8 +12,7 @@ import {
     Autoplay,
     EffectCoverflow,
 } from "swiper/modules";
-import { FaQuoteRight } from "react-icons/fa";
-import BackgroundImage from "../../assets/bg-img/bg-img.jpg"; // Update this path to your actual image
+import { FaQuoteRight } from "react-icons/fa"; // Update this path to your actual image
 
 function ClientTestimonials() {
     const [activeIndex, setActiveIndex] = useState(0);
@@ -46,15 +45,15 @@ function ClientTestimonials() {
     return (
         <div className="relative w-full py-10 md:py-16 text-secondary">
             {/* Full-width background image */}
-            <div className="absolute inset-0 w-full h-full">
+            {/* <div className="absolute inset-0 w-full h-full">
                 <img
                     src={BackgroundImage}
                     alt="Luxury Hotel Background"
                     className="w-full h-full object-cover"
                 />
-                {/* Dark overlay */}
+                
                 <div className="absolute inset-0 bg-black bg-opacity-40"></div>
-            </div>
+            </div> */}
 
             <div className="container mx-auto px-4 relative z-10">
                 {/* Section Title */}

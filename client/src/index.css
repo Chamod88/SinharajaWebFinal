@@ -11,28 +11,23 @@
     font-family: "Cormorant SC", serif;
 }
 
-
-
-a{
+a {
     text-decoration: none;
     color: inherit;
 }
 
-body{
+body {
     width: 100%;
-    background-color:#0F1C02 ;
+    background-color: #0f1c02;
 }
 
-
-
-.main{
+.main {
     display: flex;
     width: 100%;
     height: 100vh;
 }
 
-
-.menuContainer{
+.menuContainer {
     width: 15%;
     max-width: 16.5rem;
     height: 100vh;
@@ -40,29 +35,66 @@ body{
     background-color: var(--color-primary);
 }
 
-.content-container{
+.content-container {
     width: auto;
     overflow: auto;
     background-color: var(--color-white);
     flex: 1;
 }
 
+
+/* styles/CoverVideo.css */
+.cover-video-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  
+  .cover-video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 100%;
+    min-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: cover; /* Ensures video covers entire container */
+  }
+  
+  /* Adjust aspect ratio for different screens */
+  @media (min-aspect-ratio: 16/9) {
+    .cover-video {
+      width: 100%;
+      height: auto;
+    }
+  }
+  
+  @media (max-aspect-ratio: 16/9) {
+    .cover-video {
+      width: auto;
+      height: 100%;
+    }
+  }
+
+  
 /* Custom scrollbar styles */
 ::-webkit-scrollbar {
-    width: 8px; 
+    width: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
-    background-color: #DCC69C;
-    border-radius: 10px; 
+    background-color: #dcc69c;
+    border-radius: 10px;
 }
 
 ::-webkit-scrollbar-track {
     /* background-color: #DCC69C; 
       background-color: #DCC69C; */
-      background-color: transparent; 
+    background-color: transparent;
 
-    border-radius: 10px; 
+    border-radius: 10px;
 }
 
 ::-webkit-scrollbar-horizontal {
@@ -75,7 +107,7 @@ body{
 
 .swiper-button-next,
 .swiper-button-prev {
- /* Primary color with opacity */
+    /* Primary color with opacity */
     padding: 20px;
     border-radius: 50%;
     width: 50px; /* Adjust size */
@@ -90,7 +122,7 @@ body{
 /* Target the ::after pseudo-element to change arrow color */
 .swiper-button-next::after,
 .swiper-button-prev::after {
-    color: #0F1C02; /* Secondary color (gold) */
+    color: #0f1c02; /* Secondary color (gold) */
     font-size: 14px; /* Adjust arrow size */
     font-weight: bold;
     transition: color 0.3s ease; /* Smooth color transition */
@@ -99,13 +131,13 @@ body{
 /* Hover effect */
 .swiper-button-next:hover::after,
 .swiper-button-prev:hover::after {
-    color: #0F1C02;
+    color: #0f1c02;
     font-size: 14px; /* Primary color (dark green) */
 }
 
 .swiper-button-next:hover,
 .swiper-button-prev:hover {
-    background-color: #DCC69C; /* Secondary color (gold) */
+    background-color: #dcc69c; /* Secondary color (gold) */
     transform: scale(1.1); /* Slightly enlarge on hover */
     box-shadow: 0 6px 8px rgba(0, 0, 0, 0.2); /* Enhanced shadow on hover */
 }
