@@ -8,7 +8,7 @@ function Facilities() {
     const facilitiesData = [
         {
             icon: SwimmingPoolIcon,
-            title: "Swimming Pool",
+            title: "Private Pool",
             description:
                 "Relax and unwind in our pristine pool surrounded by beautiful tropical gardens.",
         },

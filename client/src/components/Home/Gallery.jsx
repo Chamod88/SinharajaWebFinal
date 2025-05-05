@@ -13,6 +13,7 @@ function Gallery() {
                             src="https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887391/DSC_5765_aokwao.jpg"
                             alt="Gallery Image 1"
                             className="w-full h-full object-cover"
+                            loading="lazy"
                         />
                     </div>
                     <div className="relative h-32 sm:h-40 md:h-48 lg:h-52 overflow-hidden rounded-lg">
@@ -20,6 +21,7 @@ function Gallery() {
                             src="https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887395/DSC_5832_bsydrl.jpg"
                             alt="Gallery Image 2"
                             className="w-full h-full object-cover"
+                            loading="lazy"
                         />
                     </div>
                     <div className="relative h-32 sm:h-40 md:h-48 lg:h-52 overflow-hidden rounded-lg">
@@ -27,6 +29,7 @@ function Gallery() {
                             src="https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887582/DSC_5884_ovqtg0.jpg"
                             alt="Gallery Image 3"
                             className="w-full h-full object-cover"
+                            loading="lazy"
                         />
                     </div>
                     <div className="relative h-32 sm:h-40 md:h-48 lg:h-52 overflow-hidden rounded-lg">
@@ -34,6 +37,7 @@ function Gallery() {
                             src="https://res.cloudinary.com/dbt6p4l0x/image/upload/v1742887360/DSC_5760_dg0ivs.jpg"
                             alt="Gallery Image 4"
                             className="w-full h-full object-cover"
+                            loading="lazy"
                         />
                     </div>
                 </div>

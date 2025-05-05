@@ -1,7 +1,6 @@
 /* eslint-disable react/no-unknown-property */
 import { useState } from "react";
 import { FaCalendarAlt } from "react-icons/fa";
-import Image from "../assets/bg-img/bg-img.jpg";
 
 function CheckAvailability() {
     const [checkInDate, setCheckInDate] = useState("");
