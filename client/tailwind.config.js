@@ -18,7 +18,7 @@ export default {
       colors: {
         "primary": "#f4f4f4",
         "secondary": "#DCC69C",
-        "background": "#0F1C02",
+        "background": "#182d09",
         "text": {
           DEFAULT: "#333333",
           light: "#666666"

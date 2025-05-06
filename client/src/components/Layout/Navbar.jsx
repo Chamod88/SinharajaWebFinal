@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { CiMenuFries } from "react-icons/ci";
 import { Link } from "react-router-dom";
-import Logo from "../../assets/Logo/logo.PNG"; // Update path to your logo
+import Logo from "../../assets/Logo/new-logo.PNG"; // Update path to your logo
 
 function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -37,7 +37,7 @@ function Navbar() {
                 </div>
 
                 {/* Navigation Links in Middle */}
-                <div className="flex items-center space-x-10">
+                <div className="flex items-center space-x-16">
                     <Link
                         to="/"
                         className="text-white hover:text-secondary transition uppercase text-sm"
@@ -51,10 +51,10 @@ function Navbar() {
                         About
                     </Link>
                     <Link
-                        to="/accommodations"
+                        to="/gallery"
                         className="text-white hover:text-secondary transition uppercase text-sm"
                     >
-                        Accommodations
+                        Gallery
                     </Link>
                     <Link
                         to="/attractions"
@@ -178,11 +178,11 @@ function Navbar() {
                                 About
                             </Link>
                             <Link
-                                to="/accommodations"
+                                to="/gallery"
                                 className="block text-white text-2xl"
                                 onClick={toggleMenu}
                             >
-                                Accommodations
+                                Gallery
                             </Link>
                             <Link
                                 to="/attractions"

@@ -60,7 +60,7 @@ const LandingCover = () => {
                         >
                             Gallery
                         </a>
-                        <img src={Logo} alt="Logo" className="w-24" />
+                        <img src={Logo} alt="Logo" className="h-24" />
                         <a
                             href="#accommodations"
                             className="text-white hover:text-secondary transition text-base uppercase"

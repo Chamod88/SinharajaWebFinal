@@ -7,16 +7,16 @@ import { FaSpa, FaUtensils, FaHiking, FaGlassMartiniAlt } from "react-icons/fa";
 // Create a packageService in your API service file
 // This assumes you have a similar structure as your availability service
 const packageService = {
-  getPackages: async (queryParams = {}) => {
-    const API_URL = import.meta.env.VITE_API_URL || "";
-    // Filter to only active packages by default
-    const url = `${API_URL}/api/packages?active=true`;
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error('Failed to fetch packages');
-    }
-    return response.json();
-  }
+    getPackages: async (queryParams = {}) => {
+        const API_URL = import.meta.env.VITE_API_URL || "";
+        // Filter to only active packages by default
+        const url = `${API_URL}/api/packages?active=true`;
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error("Failed to fetch packages");
+        }
+        return response.json();
+    },
 };
 
 function Packages() {
@@ -26,12 +26,12 @@ function Packages() {
 
     // Icons mapping for different package types
     const iconMapping = {
-        "wellness": <FaSpa className="text-3xl text-secondary" />,
-        "culinary": <FaUtensils className="text-3xl text-secondary" />,
-        "adventure": <FaHiking className="text-3xl text-secondary" />,
-        "romantic": <FaGlassMartiniAlt className="text-3xl text-secondary" />,
+        wellness: <FaSpa className="text-3xl text-secondary" />,
+        culinary: <FaUtensils className="text-3xl text-secondary" />,
+        adventure: <FaHiking className="text-3xl text-secondary" />,
+        romantic: <FaGlassMartiniAlt className="text-3xl text-secondary" />,
         // Default icon if packageId doesn't match
-        "default": <FaSpa className="text-3xl text-secondary" />
+        default: <FaSpa className="text-3xl text-secondary" />,
     };
 
     useEffect(() => {
@@ -39,7 +39,7 @@ function Packages() {
             try {
                 setLoading(true);
                 const response = await packageService.getPackages();
-                
+
                 if (response.success && response.data) {
                     setPackages(response.data);
                 } else {
@@ -64,12 +64,12 @@ function Packages() {
 
     // Helper to format price
     const formatPrice = (price, priceType) => {
-        switch(priceType) {
-            case 'perNight':
+        switch (priceType) {
+            case "perNight":
                 return `LKR ${price} per night`;
-            case 'perStay':
+            case "perStay":
                 return `LKR ${price} per stay`;
-            case 'perPerson':
+            case "perPerson":
                 return `LKR ${price} per person`;
             default:
                 return `LKR ${price}`;
@@ -94,7 +94,9 @@ function Packages() {
                 {loading && (
                     <div className="text-center py-10">
                         <div className="w-10 h-10 border-2 border-secondary border-t-transparent rounded-full animate-spin mx-auto"></div>
-                        <p className="mt-4 text-gray-600">Loading packages...</p>
+                        <p className="mt-4 text-gray-600">
+                            Loading packages...
+                        </p>
                     </div>
                 )}
 
@@ -108,7 +110,9 @@ function Packages() {
                 {/* No Packages Found */}
                 {!loading && !error && packages.length === 0 && (
                     <div className="text-center py-10">
-                        <p className="text-gray-600">No packages available at the moment.</p>
+                        <p className="text-gray-600">
+                            No packages available at the moment.
+                        </p>
                     </div>
                 )}
 
@@ -121,7 +125,9 @@ function Packages() {
                                 className="bg-background border border-secondary p-6 rounded-none backdrop-blur-sm"
                             >
                                 <div className="flex flex-col items-center text-center mb-8 ">
-                                    <div className="mb-4">{getIcon(pkg.packageId)}</div>
+                                    <div className="mb-4">
+                                        {getIcon(pkg.packageId)}
+                                    </div>
                                     <h3 className="text-xl text-white font-bold mb-2">
                                         {pkg.title}
                                     </h3>
@@ -130,10 +136,18 @@ function Packages() {
                                     </p>
                                     <div className="mt-auto">
                                         <div className="text-secondary font-light mb-1">
-                                            {pkg.includes && pkg.includes.length > 0 ? pkg.includes.slice(0, 2).join(', ') : ''}
+                                            {pkg.includes &&
+                                            pkg.includes.length > 0
+                                                ? pkg.includes
+                                                      .slice(0, 2)
+                                                      .join(", ")
+                                                : ""}
                                         </div>
                                         <div className="text-white font-secondary font-semibold mb-4 mt-4 absolute bottom-0 left-0 right-0 text-center">
-                                            {formatPrice(pkg.price, pkg.priceType)}
+                                            {formatPrice(
+                                                pkg.price,
+                                                pkg.priceType
+                                            )}
                                         </div>
                                         {/* <Link
                                             to={`/packages/${pkg.packageId}`}
@@ -149,31 +163,6 @@ function Packages() {
                         ))}
                     </div>
                 )}
-
-                {/* View All Button */}
-                <div className="text-center mt-16">
-                    <Link
-                        to="/packages"
-                        className="inline-block px-8 py-3 border-2 text-secondary border-secondary 
-                        relative font-secondary uppercase text-sm select-none double-border-button
-                        hover:bg-secondary hover:bg-opacity-10 transition duration-300"
-                    >
-                        View All Packages
-                        {/* Double Border Effect */}
-                        <style jsx>{`
-                            .double-border-button::before {
-                                content: "";
-                                position: absolute;
-                                top: -5px;
-                                left: -5px;
-                                right: -5px;
-                                bottom: -5px;
-                                border: 1px solid #dcc69c; /* Use your secondary color */
-                                pointer-events: none;
-                            }
-                        `}</style>
-                    </Link>
-                </div>
             </div>
         </section>
     );
