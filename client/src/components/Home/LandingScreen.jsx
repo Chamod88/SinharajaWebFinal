@@ -2,7 +2,7 @@
 // src/components/LoadingScreen.jsx
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Logo from "../../assets/Logo/logo.png";
+import Logo from "../../assets/Logo/new-logo.PNG";
 
 const LoadingScreen = ({ isLoading, setIsLoading }) => {
   const [progress, setProgress] = useState(0);
