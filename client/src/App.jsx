@@ -1,6 +1,9 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import Gallery from "./pages/Gallery";
+import Attractions from "./pages/Attractions";
+import Contact from "./pages/Contact";
+import TermsAndConditions from "./pages/TermsAndConditions";
 
 const PageLoader = () => (
     <div className="fixed inset-0 bg-background flex items-center justify-center z-50">
@@ -40,6 +43,9 @@ export default function App() {
                     <Route path="/" element={<Home />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/gallery" element={<Gallery />} />
+                    <Route path="/attractions" element={<Attractions />} />
+                    <Route path="/contact" element={<Contact />} />
+                    <Route path="terms" element={<TermsAndConditions />} />
 
                     {/* Protected User Routes */}
                     <Route element={<PrivateRoute />}>

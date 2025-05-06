@@ -62,14 +62,14 @@ const LandingCover = () => {
                         </a>
                         <img src={Logo} alt="Logo" className="h-24" />
                         <a
-                            href="#accommodations"
+                            href="/attractions"
                             className="text-white hover:text-secondary transition text-base uppercase"
                         >
                             Attractions
                         </a>
 
                         <a
-                            href="#contact"
+                            href="/contact"
                             className="text-white hover:text-secondary transition text-base uppercase"
                         >
                             Contact Us
@@ -95,28 +95,28 @@ const LandingCover = () => {
                             </button>
                             <div className="space-y-6 text-center">
                                 <a
-                                    href="#about"
+                                    href="/about"
                                     className="block text-white text-2xl"
                                     onClick={toggleMenu}
                                 >
                                     About
                                 </a>
                                 <a
-                                    href="#gallery"
+                                    href="/gallery"
                                     className="block text-white text-2xl"
                                     onClick={toggleMenu}
                                 >
                                     Gallery
                                 </a>
                                 <a
-                                    href="#accommodations"
+                                    href="/attractions"
                                     className="block text-white text-2xl"
                                     onClick={toggleMenu}
                                 >
                                     Attractions
                                 </a>
                                 <a
-                                    href="#contact"
+                                    href="/contact"
                                     className="block text-white text-2xl"
                                     onClick={toggleMenu}
                                 >
