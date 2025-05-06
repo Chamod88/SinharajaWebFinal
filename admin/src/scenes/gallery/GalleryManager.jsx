@@ -58,58 +58,44 @@ const GalleryManager = () => {
         ) {
             return;
         }
-
+    
         // Create a copy of images array
         const reorderedImages = [...images];
-
+    
         // Remove dragged item
         const [removed] = reorderedImages.splice(result.source.index, 1);
-
+    
         // Insert at new position
         reorderedImages.splice(result.destination.index, 0, removed);
-
+    
         // Update state with new order
         setImages(reorderedImages);
-
+    
         // Update the sortOrder property for each image
         const positions = reorderedImages.map((image, index) => ({
-            id: image._id.toString(), // Ensure ID is a string
+            id: image._id,
             sortOrder: index,
         }));
-
-        // Check if we have valid data before sending
-        if (
-            positions.length > 0 &&
-            positions.every((pos) => pos.id && typeof pos.id === "string")
-        ) {
-            // Save the new order to the server
-            updateGalleryPositions({ positions })
-                .unwrap()
-                .then(() => {
-                    setAlert({
-                        open: true,
-                        message: "Gallery order updated successfully",
-                        severity: "success",
-                    });
-                })
-                .catch((error) => {
-                    console.error("Update positions error:", error);
-                    setAlert({
-                        open: true,
-                        message: `Failed to update gallery order: ${
-                            error.data?.message || error.message
-                        }`,
-                        severity: "error",
-                    });
+    
+        // Save the new order to the server
+        updateGalleryPositions({ positions })
+            .unwrap()
+            .then(() => {
+                setAlert({
+                    open: true,
+                    message: "Gallery order updated successfully",
+                    severity: "success",
                 });
-        } else {
-            console.error("Invalid positions data:", positions);
-            setAlert({
-                open: true,
-                message: "Failed to update gallery order: Invalid image data",
-                severity: "error",
+            })
+            .catch((error) => {
+                setAlert({
+                    open: true,
+                    message: `Failed to update gallery order: ${
+                        error.data?.message || error.message
+                    }`,
+                    severity: "error",
+                });
             });
-        }
     };
 
     // Calculate columns based on screen size

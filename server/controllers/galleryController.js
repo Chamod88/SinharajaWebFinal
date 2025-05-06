@@ -2,6 +2,7 @@
 import asyncHandler from "../middleware/asyncHandler.js";
 import Gallery from "../models/Gallery.js";
 import cloudinary from "../config/cloudinary.js";
+import mongoose from 'mongoose';
 
 /**
  * @desc    Get all gallery images with optional filtering
@@ -260,6 +261,7 @@ export const toggleGalleryImageStatus = asyncHandler(async (req, res) => {
     }
 });
 
+
 /**
  * @desc    Update gallery image positions (batch update)
  * @route   PATCH /api/gallery/update-positions
@@ -275,9 +277,6 @@ export const updateGalleryPositions = asyncHandler(async (req, res) => {
                 message: "Positions array is required",
             });
         }
-
-        // Log the received data for debugging
-        console.log("Received positions:", positions);
 
         // Validate each position has valid ID and sortOrder
         for (const item of positions) {
@@ -299,8 +298,8 @@ export const updateGalleryPositions = asyncHandler(async (req, res) => {
         // Create a bulk operation
         const operations = positions.map((item) => ({
             updateOne: {
-                filter: { _id: mongoose.Types.ObjectId(item.id) },
-                update: { sortOrder: item.sortOrder },
+                filter: { _id: new mongoose.Types.ObjectId(item.id) },
+                update: { $set: { sortOrder: item.sortOrder } },
             },
         }));
 
@@ -321,6 +320,7 @@ export const updateGalleryPositions = asyncHandler(async (req, res) => {
         });
     }
 });
+
 /**
  * @desc    Upload multiple images to Cloudinary and create gallery entries
  * @route   POST /api/gallery/upload
