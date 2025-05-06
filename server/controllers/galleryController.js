@@ -10,15 +10,10 @@ import cloudinary from '../config/cloudinary.js';
  */
 export const getGalleryImages = asyncHandler(async (req, res) => {
   // Extract query parameters
-  const { category, active, sort = 'sortOrder' } = req.query;
+  const { active, sort = 'sortOrder' } = req.query;
   
   // Build query
   const query = {};
-  
-  // Filter by category if provided
-  if (category) {
-    query.category = category;
-  }
   
   // Filter by active status if provided
   if (active !== undefined) {
@@ -31,8 +26,8 @@ export const getGalleryImages = asyncHandler(async (req, res) => {
     sortOptions = { createdAt: -1 };
   } else if (sort === 'oldest') {
     sortOptions = { createdAt: 1 };
-  } else if (sort === 'title') {
-    sortOptions = { title: 1 };
+  } else if (sort === 'name') {
+    sortOptions = { name: 1 };
   }
   
   try {
@@ -305,7 +300,6 @@ export const updateGalleryPositions = asyncHandler(async (req, res) => {
   }
 });
 
-
 /**
  * @desc    Upload multiple images to Cloudinary and create gallery entries
  * @route   POST /api/gallery/upload
@@ -320,12 +314,16 @@ export const uploadGalleryImage = asyncHandler(async (req, res) => {
   }
 
   try {
-    const category = req.body.category || 'other';
-    const folder = `SinharajaGeoDom/gallery/${category}`;
+    const folder = 'SinharajaGeoDom/gallery';
     const uploadedImages = [];
     
     // Process each file
     for (const file of req.files) {
+      // Generate name based on timestamp and random string
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const randomString = Math.random().toString(36).substring(2, 8);
+      const name = `image-${timestamp}-${randomString}`;
+      
       // Get file buffer data from multer
       const fileBuffer = file.buffer;
       
@@ -345,12 +343,10 @@ export const uploadGalleryImage = asyncHandler(async (req, res) => {
 
       // Create gallery entry in database
       const galleryImage = await Gallery.create({
-        title: file.originalname || 'Untitled',
+        name,
         imageUrl: uploadResult.secure_url,
         publicId: uploadResult.public_id,
-        category,
-        description: req.body.description || '',
-        isActive: req.body.isActive !== 'false',
+        isActive: true,
         createdBy: req.user?.id || 'system'
       });
       
