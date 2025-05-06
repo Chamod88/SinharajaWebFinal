@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
+import Gallery from "./pages/Gallery";
 
 const PageLoader = () => (
     <div className="fixed inset-0 bg-background flex items-center justify-center z-50">
@@ -38,6 +39,7 @@ export default function App() {
                     {/* Public Routes */}
                     <Route path="/" element={<Home />} />
                     <Route path="/about" element={<About />} />
+                    <Route path="/gallery" element={<Gallery />} />
 
                     {/* Protected User Routes */}
                     <Route element={<PrivateRoute />}>

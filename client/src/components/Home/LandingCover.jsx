@@ -55,7 +55,7 @@ const LandingCover = () => {
                             About Dome
                         </a>
                         <a
-                            href="#accommodations"
+                            href="gallery"
                             className="text-white hover:text-secondary transition text-base uppercase"
                         >
                             Gallery
