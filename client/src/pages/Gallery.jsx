@@ -66,7 +66,7 @@ const Gallery = () => {
             </div>
 
             {/* Gallery Content */}
-            <div className="container mx-auto px-4 py-16">
+            <div className="container mx-auto px-8 py-16">
                 {/* Loading State */}
                 {loading && (
                     <div className="flex justify-center items-center py-20">
@@ -96,7 +96,7 @@ const Gallery = () => {
 
                 {/* Gallery Grid */}
                 {!loading && !error && galleryImages.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
                         {galleryImages.map((image) => (
                             <div 
                                 key={image._id} 
@@ -108,13 +108,7 @@ const Gallery = () => {
                                     className="w-full h-full object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
                                     loading="lazy"
                                 />
-                                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-opacity duration-300 flex items-end justify-center opacity-0 group-hover:opacity-100">
-                                    <div className="p-4 w-full text-center transform translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                                        <span className="inline-block px-4 py-2 bg-secondary bg-opacity-90 text-background text-sm font-bold">
-                                            {image.name}
-                                        </span>
-                                    </div>
-                                </div>
+                                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-opacity duration-300"></div>
                             </div>
                         ))}
                     </div>
@@ -122,7 +116,7 @@ const Gallery = () => {
             </div>
 
             {/* Enhanced Gallery Features */}
-            <div className="container mx-auto px-4 py-12 mb-12">
+            <div className="container mx-auto px-16 py-12 mb-12">
                 <div className="text-center mb-12">
                     <h2 className="text-2xl md:text-3xl font-bold uppercase mb-4 text-secondary">
                         Capture Your Memories
@@ -184,7 +178,7 @@ const Gallery = () => {
 
             {/* Call to Action */}
             <div className="bg-primary py-16">
-                <div className="container mx-auto px-4 text-center">
+                <div className="container mx-auto px-8 text-center">
                     <h2 className="text-2xl md:text-3xl font-bold mb-6 text-background">
                         Ready to Experience the Beauty in Person?
                     </h2>
