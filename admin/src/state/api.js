@@ -311,20 +311,19 @@ export const api = createApi({
 
         // Gallery endpoints
         getGalleryImages: build.query({
-            query: ({ category, active, sort } = {}) => {
-                const params = {};
-                if (category) params.category = category;
-                if (active !== undefined) params.active = active;
-                if (sort) params.sort = sort;
-                
-                return {
-                    url: "api/gallery",
-                    method: "GET",
-                    params
-                };
+            query: ({ active, sort } = {}) => {
+              const params = {};
+              if (active !== undefined) params.active = active;
+              if (sort) params.sort = sort;
+              
+              return {
+                url: "api/gallery",
+                method: "GET",
+                params
+              };
             },
             providesTags: ["Gallery"],
-        }),
+          }),
         getGalleryImage: build.query({
             query: (id) => `api/gallery/${id}`,
             providesTags: ["Gallery"],
@@ -360,13 +359,13 @@ export const api = createApi({
             invalidatesTags: ["Gallery"],
         }),
         updateGalleryPositions: build.mutation({
-            query: (positions) => ({
-                url: "api/gallery/update-positions",
-                method: "PATCH",
-                body: { positions },
+            query: (data) => ({
+              url: "api/gallery/update-positions",
+              method: "PATCH",
+              body: data,
             }),
             invalidatesTags: ["Gallery"],
-        }),
+          }),
         uploadGalleryImage: build.mutation({
             query: (formData) => ({
                 url: "api/gallery/upload",

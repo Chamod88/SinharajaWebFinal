@@ -19,9 +19,6 @@ import PackageForm from "./scenes/packages/packageForm";
 import AddOnList from "./scenes/AddOn/AddOnList";
 import GalleryManager from "./scenes/gallery/GalleryManager";
 import GalleryUpload from "./scenes/gallery/GalleryUpload";
-import GalleryEdit from "./scenes/gallery/GalleryEdit";
-
-
 // Auth components
 import Login from "./scenes/auth/Login";
 import ForgotPassword from "./scenes/auth/ForgotPassword";
@@ -39,15 +36,23 @@ function App() {
                     <Routes>
                         {/* Auth Routes - Public */}
                         <Route path="/login" element={<Login />} />
-                        <Route path="/forgot-password" element={<ForgotPassword />} />
-                        <Route path="/reset-password/:token" element={<ResetPassword />} />
+                        <Route
+                            path="/forgot-password"
+                            element={<ForgotPassword />}
+                        />
+                        <Route
+                            path="/reset-password/:token"
+                            element={<ResetPassword />}
+                        />
 
                         {/* Protected Routes */}
-                        <Route element={
-                            <ProtectedRoute>
-                                <Layout />
-                            </ProtectedRoute>
-                        }>
+                        <Route
+                            element={
+                                <ProtectedRoute>
+                                    <Layout />
+                                </ProtectedRoute>
+                            }
+                        >
                             <Route
                                 path="/"
                                 element={<Navigate to="/dashboard" replace />}
@@ -99,29 +104,23 @@ function App() {
                                 path="/edit-package/:id"
                                 element={<PackageForm />}
                             />
-                            <Route path="/add-ons" element={<AddOnList />} 
+                            <Route path="/add-ons" element={<AddOnList />} />
+                            <Route path="/new-add-on" element={<AddOnList />} />
+                            <Route
+                                path="/gallery"
+                                element={<GalleryManager />}
                             />
                             <Route
-                                path="/new-add-on"
-                                element={<AddOnList />}
-                            />
-                            <Route 
-                                path="/gallery" 
-                                element={<GalleryManager />} 
-                            />
-                            <Route 
-                                path="/gallery/upload" 
-                                element={<GalleryUpload />} 
-                            />
-                            <Route 
-                                path="/gallery/edit/:id" 
-                                element={<GalleryEdit />} 
+                                path="/gallery/upload"
+                                element={<GalleryUpload />}
                             />
                         </Route>
 
                         {/* Catch-all redirect to login */}
-                        <Route path="*" element={<Navigate to="/login" replace />} />
-                        
+                        <Route
+                            path="*"
+                            element={<Navigate to="/login" replace />}
+                        />
                     </Routes>
                 </ThemeProvider>
             </BrowserRouter>
