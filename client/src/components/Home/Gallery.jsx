@@ -50,30 +50,32 @@ function Gallery() {
                         our stunning gallery.
                     </p>
                     <div className="w-full flex justify-center lg:justify-start">
-                        <button className="px-4 sm:px-6 py-2 border-2 text-secondary border-secondary relative font-secondary uppercase text-xs sm:text-sm select-none double-border-button">
-                            View Our Gallery
-                            {/* Double Border Effect */}
-                            <style>{`
-                                .double-border-button::before {
-                                    content: "";
-                                    position: absolute;
-                                    top: -3px;
-                                    left: -3px;
-                                    right: -3px;
-                                    bottom: -3px;
-                                    border: 1px solid #dcc69c; /* Use your secondary color */
-                                    pointer-events: none;
-                                }
-                                @media (min-width: 640px) {
+                        <a href="/gallery" >
+                            <button className="px-4 sm:px-6 py-2 border-2 text-secondary border-secondary relative font-secondary uppercase text-xs sm:text-sm select-none double-border-button">
+                                View Our Gallery
+                                {/* Double Border Effect */}
+                                <style>{`
                                     .double-border-button::before {
-                                        top: -5px;
-                                        left: -5px;
-                                        right: -5px;
-                                        bottom: -5px;
+                                        content: "";
+                                        position: absolute;
+                                        top: -3px;
+                                        left: -3px;
+                                        right: -3px;
+                                        bottom: -3px;
+                                        border: 1px solid #dcc69c; /* Use your secondary color */
+                                        pointer-events: none;
                                     }
-                                }
-                            `}</style>
-                        </button>
+                                    @media (min-width: 640px) {
+                                        .double-border-button::before {
+                                            top: -5px;
+                                            left: -5px;
+                                            right: -5px;
+                                            bottom: -5px;
+                                        }
+                                    }
+                                `}</style>
+                            </button>
+                        </a>
                     </div>
                 </div>
             </div>
