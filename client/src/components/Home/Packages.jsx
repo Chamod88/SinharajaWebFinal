@@ -124,7 +124,7 @@ function Packages() {
                                 key={pkg._id}
                                 className="bg-background border border-secondary p-6 rounded-none backdrop-blur-sm"
                             >
-                                <div className="flex flex-col items-center text-center mb-8 ">
+                                <div className="flex flex-col items-center text-center mb-4 ">
                                     <div className="mb-4">
                                         {getIcon(pkg.packageId)}
                                     </div>
@@ -143,12 +143,12 @@ function Packages() {
                                                       .join(", ")
                                                 : ""}
                                         </div>
-                                        <div className="text-white font-secondary font-semibold mb-4 mt-4 absolute bottom-0 left-0 right-0 text-center">
+                                        {/* <div className="text-white font-secondary font-semibold mb-4 mt-4 absolute bottom-0 left-0 right-0 text-center">
                                             {formatPrice(
                                                 pkg.price,
                                                 pkg.priceType
                                             )}
-                                        </div>
+                                        </div> */}
                                         {/* <Link
                                             to={`/packages/${pkg.packageId}`}
                                             className="inline-block px-6 py-2 border-2 text-secondary border-secondary 
