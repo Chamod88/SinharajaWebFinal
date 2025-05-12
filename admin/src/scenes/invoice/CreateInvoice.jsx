@@ -1,42 +1,8 @@
 import React, { useState, useEffect } from "react";
-import {
-    Box,
-    Button,
-    Card,
-    CardContent,
-    Divider,
-    FormControl,
-    Grid,
-    IconButton,
-    InputAdornment,
-    InputLabel,
-    MenuItem,
-    Select,
-    TextField,
-    Typography,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Paper,
-    CircularProgress,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogContentText,
-    DialogTitle,
-    Snackbar,
-    Alert,
-    useTheme,
-} from "@mui/material";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
-import { Add, Delete, Save, ArrowBack, Search } from "@mui/icons-material";
+import { Box, Button, CircularProgress, Alert, Snackbar, useTheme } from "@mui/material";
+import { Save, ArrowBack } from "@mui/icons-material";
 import { useNavigate, useParams } from "react-router-dom";
-import { format, addDays, differenceInDays } from "date-fns";
+import { addDays, differenceInDays } from "date-fns";
 import Header from "@/components/Header";
 import FlexBetween from "@/components/FlexBetween";
 import {
@@ -45,7 +11,17 @@ import {
     useUpdateInvoiceMutation,
     useGetInvoiceQuery,
     useGetReservationsQuery,
-} from "@/state/api"; // Update this import to match your API setup
+} from "@/state/api";
+
+// Import components
+import CustomerDetailsCard from "@/components/invoices/CustomerDetailsCard";
+import InvoiceDetailsCard from "@/components/invoices/InvoiceDetailsCard";
+import InvoiceItemsCard from "@/components/invoices/InvoiceItemsCard";
+import NotesCard from "@/components/invoices/NoteCard";
+import ReservationSearchDialog from "@/components/invoices/ReservationSearchDialog";
+
+// Import helper functions
+import { formatCurrency, getPackageName, getPackageDetails, getAddonDetails } from "@/components/invoices/utils/invoiceHelper";
 
 const initialItem = {
     type: "accommodation",
@@ -55,6 +31,32 @@ const initialItem = {
     amount: 0,
 };
 
+const initialInvoiceData = {
+    customerName: "",
+    customerEmail: "",
+    customerPhone: "",
+    customerAddress: "",
+    issueDate: new Date(),
+    dueDate: addDays(new Date(), 14),
+    reservationId: "",
+    reservationNumber: "",
+    checkInDate: null,
+    checkOutDate: null,
+    nights: 0,
+    adults: 1,
+    children: 0,
+    packageId: "",
+    packageName: "",
+    items: [{ ...initialItem }],
+    taxRate: 0,
+    discountAmount: 0,
+    notes: "",
+    status: "draft",
+    subtotal: 0,
+    taxAmount: 0,
+    total: 0,
+};
+
 const CreateInvoice = () => {
     const theme = useTheme();
     const navigate = useNavigate();
@@ -62,31 +64,7 @@ const CreateInvoice = () => {
     const isEditMode = Boolean(id);
 
     // State for invoice form
-    const [invoiceData, setInvoiceData] = useState({
-        customerName: "",
-        customerEmail: "",
-        customerPhone: "",
-        customerAddress: "",
-        issueDate: new Date(),
-        dueDate: addDays(new Date(), 14),
-        reservationId: "",
-        reservationNumber: "",
-        checkInDate: null,
-        checkOutDate: null,
-        nights: 0,
-        adults: 1,
-        children: 0,
-        packageId: "",
-        packageName: "",
-        items: [{ ...initialItem }],
-        taxRate: 0,
-        discountAmount: 0,
-        notes: "",
-        status: "draft",
-        subtotal: 0,
-        taxAmount: 0,
-        total: 0,
-    });
+    const [invoiceData, setInvoiceData] = useState(initialInvoiceData);
 
     // State for reservation search
     const [searchReservation, setSearchReservation] = useState("");
@@ -101,14 +79,10 @@ const CreateInvoice = () => {
     });
 
     // API hooks
-    const [createInvoice, { isLoading: isCreating }] =
-        useCreateInvoiceMutation();
-    const [updateInvoice, { isLoading: isUpdating }] =
-        useUpdateInvoiceMutation();
-    const [
-        createInvoiceFromReservation,
-        { isLoading: isCreatingFromReservation },
-    ] = useCreateInvoiceFromReservationMutation();
+    const [createInvoice, { isLoading: isCreating }] = useCreateInvoiceMutation();
+    const [updateInvoice, { isLoading: isUpdating }] = useUpdateInvoiceMutation();
+    const [createInvoiceFromReservation, { isLoading: isCreatingFromReservation }] = 
+        useCreateInvoiceFromReservationMutation();
 
     // Fetch invoice data if in edit mode
     const {
@@ -205,10 +179,8 @@ const CreateInvoice = () => {
             invoiceData.checkInDate &&
             invoiceData.checkOutDate
         ) {
-            const checkIn =
-                name === "checkInDate" ? date : invoiceData.checkInDate;
-            const checkOut =
-                name === "checkOutDate" ? date : invoiceData.checkOutDate;
+            const checkIn = name === "checkInDate" ? date : invoiceData.checkInDate;
+            const checkOut = name === "checkOutDate" ? date : invoiceData.checkOutDate;
 
             if (checkIn && checkOut && checkOut > checkIn) {
                 const nights = differenceInDays(checkOut, checkIn);
@@ -230,8 +202,7 @@ const CreateInvoice = () => {
 
         // Recalculate amount if quantity or rate changes
         if (field === "quantity" || field === "rate") {
-            newItems[index].amount =
-                newItems[index].quantity * newItems[index].rate;
+            newItems[index].amount = newItems[index].quantity * newItems[index].rate;
         }
 
         setInvoiceData((prev) => ({
@@ -478,57 +449,6 @@ const CreateInvoice = () => {
         }));
     };
 
-    // Helper functions for package and add-on details
-    const getPackageName = (packageId) => {
-        if (!packageId) return "";
-
-        const packages = {
-            basic: "Basic Package",
-            breakfast: "Breakfast Included",
-            halfboard: "Half Board",
-            fullboard: "Full Board",
-            allInclusive: "All Inclusive",
-        };
-
-        return packages[packageId] || "";
-    };
-
-    const getPackageDetails = (packageId) => {
-        if (!packageId) return { name: "", price: 0 };
-
-        const packages = {
-            basic: { name: "Basic Package", price: 0 },
-            breakfast: { name: "Breakfast Included", price: 25 },
-            halfboard: { name: "Half Board", price: 50 },
-            fullboard: { name: "Full Board", price: 75 },
-            allInclusive: { name: "All Inclusive", price: 100 },
-        };
-
-        return packages[packageId] || { name: "", price: 0 };
-    };
-
-    const getAddonDetails = (addonId) => {
-        if (!addonId) return null;
-
-        const addons = {
-            airport: { name: "Airport Transfer", price: 30 },
-            champagne: { name: "Welcome Champagne", price: 40 },
-            spa: { name: "Spa Treatment", price: 90 },
-            tour: { name: "City Tour", price: 50 },
-        };
-
-        return addons[addonId];
-    };
-
-    // Format currency
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat("en-LK", {
-          style: "currency",
-          currency: "LKR",
-        }).format(amount);
-      };
-      
-
     // Loading state
     if (isEditMode && isLoadingInvoice) {
         return (
@@ -554,6 +474,7 @@ const CreateInvoice = () => {
                 </Alert>
                 <Button
                     variant="contained"
+                    color="secondary"
                     startIcon={<ArrowBack />}
                     onClick={() => navigate("/invoices")}
                     sx={{ mt: 2 }}
@@ -569,9 +490,7 @@ const CreateInvoice = () => {
             <form onSubmit={handleSubmit}>
                 <FlexBetween mb={2}>
                     <Header
-                        title={
-                            isEditMode ? "Edit Invoice" : "Create New Invoice"
-                        }
+                        title={isEditMode ? "Edit Invoice" : "Create New Invoice"}
                         subtitle={
                             isEditMode
                                 ? `Editing invoice #${invoiceToEdit?.data?.invoiceNumber}`
@@ -581,6 +500,7 @@ const CreateInvoice = () => {
                     <Box>
                         <Button
                             variant="outlined"
+                            color="secondary"
                             startIcon={<ArrowBack />}
                             onClick={() => navigate("/invoices")}
                             sx={{ mr: 1 }}
@@ -590,7 +510,7 @@ const CreateInvoice = () => {
                         <Button
                             type="submit"
                             variant="contained"
-                            color="primary"
+                            color="secondary"
                             startIcon={<Save />}
                             disabled={isCreating || isUpdating}
                         >
@@ -605,798 +525,49 @@ const CreateInvoice = () => {
                     </Box>
                 </FlexBetween>
 
-                <Grid container spacing={3}>
-                    {/* Customer Details Card */}
-                    <Grid item xs={12} md={6}>
-                        <Card>
-                            <CardContent>
-                                <Typography variant="h6" gutterBottom>
-                                    Customer Details
-                                </Typography>
-                                <Divider sx={{ mb: 2 }} />
+                <CustomerDetailsCard 
+                    invoiceData={invoiceData}
+                    handleChange={handleChange}
+                    handleOpenReservationDialog={handleOpenReservationDialog}
+                    isEditMode={isEditMode}
+                />
 
-                                <Grid container spacing={2}>
-                                    <Grid item xs={12}>
-                                        <Button
-                                            variant="outlined"
-                                            color="primary"
-                                            startIcon={<Search />}
-                                            onClick={
-                                                handleOpenReservationDialog
-                                            }
-                                            disabled={isEditMode} // Disable in edit mode
-                                            sx={{ mb: 2 }}
-                                        >
-                                            Select from Reservations
-                                        </Button>
-                                    </Grid>
+                <InvoiceDetailsCard
+                    invoiceData={invoiceData}
+                    handleChange={handleChange}
+                    handleDateChange={handleDateChange}
+                />
 
-                                    <Grid item xs={12}>
-                                        <TextField
-                                            label="Customer Name"
-                                            name="customerName"
-                                            value={invoiceData.customerName}
-                                            onChange={handleChange}
-                                            fullWidth
-                                            required
-                                            margin="normal"
-                                        />
-                                    </Grid>
+                <InvoiceItemsCard
+                    invoiceData={invoiceData}
+                    handleChange={handleChange}
+                    handleItemChange={handleItemChange}
+                    handleAddItem={handleAddItem}
+                    handleRemoveItem={handleRemoveItem}
+                    formatCurrency={formatCurrency}
+                    theme={theme}
+                />
 
-                                    <Grid item xs={12}>
-                                        <TextField
-                                            label="Email"
-                                            name="customerEmail"
-                                            value={invoiceData.customerEmail}
-                                            onChange={handleChange}
-                                            fullWidth
-                                            required
-                                            margin="normal"
-                                            type="email"
-                                        />
-                                    </Grid>
-
-                                    <Grid item xs={12} sm={6}>
-                                        <TextField
-                                            label="Phone"
-                                            name="customerPhone"
-                                            value={invoiceData.customerPhone}
-                                            onChange={handleChange}
-                                            fullWidth
-                                            margin="normal"
-                                        />
-                                    </Grid>
-
-                                    <Grid item xs={12}>
-                                        <TextField
-                                            label="Address"
-                                            name="customerAddress"
-                                            value={invoiceData.customerAddress}
-                                            onChange={handleChange}
-                                            fullWidth
-                                            multiline
-                                            rows={3}
-                                            margin="normal"
-                                        />
-                                    </Grid>
-                                </Grid>
-                            </CardContent>
-                        </Card>
-                    </Grid>
-
-                    {/* Invoice Details Card */}
-                    <Grid item xs={12} md={6}>
-                        <Card>
-                            <CardContent>
-                                <Typography variant="h6" gutterBottom>
-                                    Invoice Details
-                                </Typography>
-                                <Divider sx={{ mb: 2 }} />
-
-                                <Grid container spacing={2}>
-                                    <Grid item xs={12} sm={6}>
-                                        <LocalizationProvider
-                                            dateAdapter={AdapterDateFns}
-                                        >
-                                            <DatePicker
-                                                label="Issue Date"
-                                                value={invoiceData.issueDate}
-                                                onChange={(newDate) => {
-                                                    setInvoiceData((prev) => ({
-                                                        ...prev,
-                                                        issueDate: newDate,
-                                                    }));
-                                                }}
-                                                slotProps={{
-                                                    textField: {
-                                                        fullWidth: true,
-                                                        margin: "normal",
-                                                        required: true,
-                                                        error: !invoiceData.issueDate,
-                                                        helperText:
-                                                            !invoiceData.issueDate
-                                                                ? "Issue date is required"
-                                                                : "",
-                                                    },
-                                                }}
-                                            />
-                                        </LocalizationProvider>
-                                    </Grid>
-
-                                    <Grid item xs={12} sm={6}>
-                                        <LocalizationProvider
-                                            dateAdapter={AdapterDateFns}
-                                        >
-                                            <DatePicker
-                                                label="Due Date"
-                                                value={invoiceData.dueDate}
-                                                onChange={(newDate) => {
-                                                    setInvoiceData((prev) => ({
-                                                        ...prev,
-                                                        dueDate: newDate,
-                                                    }));
-                                                }}
-                                                minDate={invoiceData.issueDate}
-                                                slotProps={{
-                                                    textField: {
-                                                        fullWidth: true,
-                                                        margin: "normal",
-                                                        required: true,
-                                                        error: !invoiceData.dueDate,
-                                                        helperText:
-                                                            !invoiceData.dueDate
-                                                                ? "Due date is required"
-                                                                : "",
-                                                    },
-                                                }}
-                                            />
-                                        </LocalizationProvider>
-                                    </Grid>
-
-                                    {invoiceData.reservationNumber && (
-                                        <Grid item xs={12}>
-                                            <TextField
-                                                label="Reservation Number"
-                                                value={
-                                                    invoiceData.reservationNumber
-                                                }
-                                                fullWidth
-                                                margin="normal"
-                                                InputProps={{
-                                                    readOnly: true,
-                                                }}
-                                            />
-                                        </Grid>
-                                    )}
-
-                                    {/* Stay details if available */}
-                                    {invoiceData.checkInDate &&
-                                        invoiceData.checkOutDate && (
-                                            <>
-                                                <Grid item xs={12} sm={6}>
-                                                    <LocalizationProvider
-                                                        dateAdapter={
-                                                            AdapterDateFns
-                                                        }
-                                                    >
-                                                        <DatePicker
-                                                            label="Check-in Date"
-                                                            value={
-                                                                invoiceData.checkInDate
-                                                            }
-                                                            onChange={handleDateChange(
-                                                                "checkInDate"
-                                                            )}
-                                                            renderInput={(
-                                                                params
-                                                            ) => (
-                                                                <TextField
-                                                                    {...params}
-                                                                    fullWidth
-                                                                    margin="normal"
-                                                                />
-                                                            )}
-                                                        />
-                                                    </LocalizationProvider>
-                                                </Grid>
-
-                                                <Grid item xs={12} sm={6}>
-                                                    <LocalizationProvider
-                                                        dateAdapter={
-                                                            AdapterDateFns
-                                                        }
-                                                    >
-                                                        <DatePicker
-                                                            label="Check-out Date"
-                                                            value={
-                                                                invoiceData.checkOutDate
-                                                            }
-                                                            onChange={handleDateChange(
-                                                                "checkOutDate"
-                                                            )}
-                                                            minDate={
-                                                                invoiceData.checkInDate
-                                                            }
-                                                            renderInput={(
-                                                                params
-                                                            ) => (
-                                                                <TextField
-                                                                    {...params}
-                                                                    fullWidth
-                                                                    margin="normal"
-                                                                />
-                                                            )}
-                                                        />
-                                                    </LocalizationProvider>
-                                                </Grid>
-
-                                                <Grid item xs={12} sm={4}>
-                                                    <TextField
-                                                        label="Nights"
-                                                        value={
-                                                            invoiceData.nights
-                                                        }
-                                                        fullWidth
-                                                        margin="normal"
-                                                        InputProps={{
-                                                            readOnly: true,
-                                                        }}
-                                                    />
-                                                </Grid>
-
-                                                <Grid item xs={12} sm={4}>
-                                                    <TextField
-                                                        label="Adults"
-                                                        name="adults"
-                                                        type="number"
-                                                        value={
-                                                            invoiceData.adults
-                                                        }
-                                                        onChange={handleChange}
-                                                        fullWidth
-                                                        margin="normal"
-                                                        InputProps={{
-                                                            inputProps: {
-                                                                min: 1,
-                                                            },
-                                                        }}
-                                                    />
-                                                </Grid>
-
-                                                <Grid item xs={12} sm={4}>
-                                                    <TextField
-                                                        label="Children"
-                                                        name="children"
-                                                        type="number"
-                                                        value={
-                                                            invoiceData.children
-                                                        }
-                                                        onChange={handleChange}
-                                                        fullWidth
-                                                        margin="normal"
-                                                        InputProps={{
-                                                            inputProps: {
-                                                                min: 0,
-                                                            },
-                                                        }}
-                                                    />
-                                                </Grid>
-                                            </>
-                                        )}
-                                </Grid>
-                            </CardContent>
-                        </Card>
-                    </Grid>
-
-                    {/* Invoice Items Card */}
-                    <Grid item xs={12}>
-                        <Card>
-                            <CardContent>
-                                <FlexBetween mb={2}>
-                                    <Typography variant="h6">
-                                        Invoice Items
-                                    </Typography>
-                                    <Button
-                                        variant="contained"
-                                        size="small"
-                                        color="primary"
-                                        startIcon={<Add />}
-                                        onClick={handleAddItem}
-                                    >
-                                        Add Item
-                                    </Button>
-                                </FlexBetween>
-                                <Divider sx={{ mb: 2 }} />
-
-                                <TableContainer
-                                    component={Paper}
-                                    variant="outlined"
-                                >
-                                    <Table>
-                                        <TableHead>
-                                            <TableRow
-                                                sx={{
-                                                    bgcolor:
-                                                        theme.palette.background
-                                                            .alt,
-                                                }}
-                                            >
-                                                <TableCell width="40%">
-                                                    Description
-                                                </TableCell>
-                                                <TableCell width="15%">
-                                                    Type
-                                                </TableCell>
-                                                <TableCell
-                                                    width="10%"
-                                                    align="center"
-                                                >
-                                                    Quantity
-                                                </TableCell>
-                                                <TableCell
-                                                    width="15%"
-                                                    align="right"
-                                                >
-                                                    Rate
-                                                </TableCell>
-                                                <TableCell
-                                                    width="15%"
-                                                    align="right"
-                                                >
-                                                    Amount
-                                                </TableCell>
-                                                <TableCell
-                                                    width="5%"
-                                                    align="center"
-                                                >
-                                                    Action
-                                                </TableCell>
-                                            </TableRow>
-                                        </TableHead>
-                                        <TableBody>
-                                            {invoiceData.items.map(
-                                                (item, index) => (
-                                                    <TableRow key={index}>
-                                                        <TableCell>
-                                                            <TextField
-                                                                fullWidth
-                                                                size="small"
-                                                                value={
-                                                                    item.description
-                                                                }
-                                                                onChange={(e) =>
-                                                                    handleItemChange(
-                                                                        index,
-                                                                        "description",
-                                                                        e.target
-                                                                            .value
-                                                                    )
-                                                                }
-                                                                placeholder="Item description"
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <Select
-                                                                fullWidth
-                                                                size="small"
-                                                                value={
-                                                                    item.type
-                                                                }
-                                                                onChange={(e) =>
-                                                                    handleItemChange(
-                                                                        index,
-                                                                        "type",
-                                                                        e.target
-                                                                            .value
-                                                                    )
-                                                                }
-                                                            >
-                                                                <MenuItem value="accommodation">
-                                                                    Accommodation
-                                                                </MenuItem>
-                                                                <MenuItem value="package">
-                                                                    Package
-                                                                </MenuItem>
-                                                                <MenuItem value="addon">
-                                                                    Add-on
-                                                                </MenuItem>
-                                                                <MenuItem value="tax">
-                                                                    Tax
-                                                                </MenuItem>
-                                                                <MenuItem value="discount">
-                                                                    Discount
-                                                                </MenuItem>
-                                                                <MenuItem value="other">
-                                                                    Other
-                                                                </MenuItem>
-                                                            </Select>
-                                                        </TableCell>
-                                                        <TableCell align="center">
-                                                            <TextField
-                                                                type="number"
-                                                                size="small"
-                                                                value={
-                                                                    item.quantity
-                                                                }
-                                                                onChange={(e) =>
-                                                                    handleItemChange(
-                                                                        index,
-                                                                        "quantity",
-                                                                        Number(
-                                                                            e
-                                                                                .target
-                                                                                .value
-                                                                        )
-                                                                    )
-                                                                }
-                                                                InputProps={{
-                                                                    inputProps:
-                                                                        {
-                                                                            min: 1,
-                                                                            step: 1,
-                                                                        },
-                                                                }}
-                                                                sx={{
-                                                                    width: 80,
-                                                                }}
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell align="right">
-                                                            <TextField
-                                                                type="number"
-                                                                size="small"
-                                                                value={
-                                                                    item.rate
-                                                                }
-                                                                onChange={(e) =>
-                                                                    handleItemChange(
-                                                                        index,
-                                                                        "rate",
-                                                                        Number(
-                                                                            e
-                                                                                .target
-                                                                                .value
-                                                                        )
-                                                                    )
-                                                                }
-                                                                InputProps={{
-                                                                    inputProps:
-                                                                        {
-                                                                            min: 0,
-                                                                            step: 0.01,
-                                                                        },
-                                                                    startAdornment:
-                                                                        (
-                                                                            <InputAdornment position="start">
-                                                                                LKR
-                                                                            </InputAdornment>
-                                                                        ),
-                                                                }}
-                                                                sx={{
-                                                                    width: 120,
-                                                                }}
-                                                            />
-                                                        </TableCell>
-                                                        <TableCell align="right">
-                                                            {formatCurrency(
-                                                                item.amount
-                                                            )}
-                                                        </TableCell>
-                                                        <TableCell align="center">
-                                                            <IconButton
-                                                                size="small"
-                                                                color="error"
-                                                                onClick={() =>
-                                                                    handleRemoveItem(
-                                                                        index
-                                                                    )
-                                                                }
-                                                                disabled={
-                                                                    invoiceData
-                                                                        .items
-                                                                        .length ===
-                                                                    1
-                                                                }
-                                                            >
-                                                                <Delete />
-                                                            </IconButton>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                )
-                                            )}
-                                        </TableBody>
-                                    </Table>
-                                </TableContainer>
-
-                                {/* Totals Section */}
-                                <Box
-                                    sx={{
-                                        mt: 3,
-                                        ml: "auto",
-                                        width: {
-                                            xs: "100%",
-                                            sm: "50%",
-                                            md: "40%",
-                                        },
-                                    }}
-                                >
-                                    <Grid container spacing={2}>
-                                        <Grid item xs={6}>
-                                            <Typography
-                                                variant="body1"
-                                                align="right"
-                                            >
-                                                Subtotal:
-                                            </Typography>
-                                        </Grid>
-                                        <Grid item xs={6}>
-                                            <Typography
-                                                variant="body1"
-                                                align="right"
-                                                fontWeight="bold"
-                                            >
-                                                {formatCurrency(
-                                                    invoiceData.subtotal
-                                                )}
-                                            </Typography>
-                                        </Grid>
-
-                                        <Grid item xs={6}>
-                                            <TextField
-                                                label="Tax Rate (%)"
-                                                type="number"
-                                                name="taxRate"
-                                                value={invoiceData.taxRate}
-                                                onChange={handleChange}
-                                                InputProps={{
-                                                    inputProps: {
-                                                        min: 0,
-                                                        max: 100,
-                                                        step: 0.1,
-                                                    },
-                                                }}
-                                                size="small"
-                                            />
-                                        </Grid>
-                                        <Grid item xs={6}>
-                                            <Typography
-                                                variant="body1"
-                                                align="right"
-                                            >
-                                                {formatCurrency(
-                                                    invoiceData.taxAmount
-                                                )}
-                                            </Typography>
-                                        </Grid>
-
-                                        <Grid item xs={6}>
-                                            <TextField
-                                                label="Discount"
-                                                type="number"
-                                                name="discountAmount"
-                                                value={
-                                                    invoiceData.discountAmount
-                                                }
-                                                onChange={handleChange}
-                                                InputProps={{
-                                                    inputProps: {
-                                                        min: 0,
-                                                        step: 0.01,
-                                                    },
-                                                    startAdornment: (
-                                                        <InputAdornment position="start">
-                                                            $
-                                                        </InputAdornment>
-                                                    ),
-                                                }}
-                                                size="small"
-                                            />
-                                        </Grid>
-                                        <Grid item xs={6}>
-                                            <Typography
-                                                variant="body1"
-                                                align="right"
-                                                color="error"
-                                            >
-                                                -
-                                                {formatCurrency(
-                                                    invoiceData.discountAmount
-                                                )}
-                                            </Typography>
-                                        </Grid>
-
-                                        <Grid item xs={12}>
-                                            <Divider />
-                                        </Grid>
-
-                                        <Grid item xs={6}>
-                                            <Typography
-                                                variant="h6"
-                                                align="right"
-                                            >
-                                                Total:
-                                            </Typography>
-                                        </Grid>
-                                        <Grid item xs={6}>
-                                            <Typography
-                                                variant="h6"
-                                                align="right"
-                                                fontWeight="bold"
-                                            >
-                                                {formatCurrency(
-                                                    invoiceData.total
-                                                )}
-                                            </Typography>
-                                        </Grid>
-                                    </Grid>
-                                </Box>
-                            </CardContent>
-                        </Card>
-                    </Grid>
-
-                    {/* Notes Card */}
-                    <Grid item xs={12}>
-                        <Card>
-                            <CardContent>
-                                <Typography variant="h6" gutterBottom>
-                                    Notes & Terms
-                                </Typography>
-                                <Divider sx={{ mb: 2 }} />
-
-                                <TextField
-                                    label="Invoice Notes"
-                                    name="notes"
-                                    value={invoiceData.notes}
-                                    onChange={handleChange}
-                                    fullWidth
-                                    multiline
-                                    rows={4}
-                                    placeholder="Add notes, payment terms, or other information to appear on the invoice"
-                                />
-                            </CardContent>
-                        </Card>
-                    </Grid>
-                </Grid>
+                <NotesCard 
+                    invoiceData={invoiceData}
+                    handleChange={handleChange}
+                />
             </form>
 
-            {/* Reservation Search Dialog */}
-            <Dialog
+            <ReservationSearchDialog
                 open={reservationDialogOpen}
                 onClose={handleCloseReservationDialog}
-                maxWidth="md"
-                fullWidth
-            >
-                <DialogTitle>Select Reservation</DialogTitle>
-                <DialogContent>
-                    <TextField
-                        autoFocus
-                        margin="dense"
-                        label="Search Reservations"
-                        fullWidth
-                        variant="outlined"
-                        value={searchReservation}
-                        onChange={(e) => setSearchReservation(e.target.value)}
-                        InputProps={{
-                            startAdornment: (
-                                <InputAdornment position="start">
-                                    <Search />
-                                </InputAdornment>
-                            ),
-                        }}
-                        sx={{ mb: 2 }}
-                    />
-
-                    {isLoadingReservations ? (
-                        <Box display="flex" justifyContent="center" py={3}>
-                            <CircularProgress />
-                        </Box>
-                    ) : !reservationsData ||
-                      !reservationsData.data ||
-                      reservationsData.data.length === 0 ? (
-                        <Typography
-                            color="text.secondary"
-                            align="center"
-                            py={3}
-                        >
-                            No reservations found
-                        </Typography>
-                    ) : (
-                        <TableContainer component={Paper} variant="outlined">
-                            <Table>
-                                <TableHead>
-                                    <TableRow
-                                        sx={{
-                                            bgcolor:
-                                                theme.palette.background.alt,
-                                        }}
-                                    >
-                                        <TableCell>Reservation #</TableCell>
-                                        <TableCell>Guest</TableCell>
-                                        <TableCell>Dates</TableCell>
-                                        <TableCell>Amount</TableCell>
-                                        <TableCell>Actions</TableCell>
-                                    </TableRow>
-                                </TableHead>
-                                <TableBody>
-                                    {reservationsData.data.map(
-                                        (reservation) => (
-                                            <TableRow
-                                                key={reservation._id}
-                                                hover
-                                            >
-                                                <TableCell>
-                                                    {
-                                                        reservation.reservationNumber
-                                                    }
-                                                </TableCell>
-                                                <TableCell>
-                                                    {`${reservation.firstName} ${reservation.lastName}`}
-                                                    <Typography
-                                                        variant="caption"
-                                                        display="block"
-                                                    >
-                                                        {reservation.email}
-                                                    </Typography>
-                                                </TableCell>
-                                                <TableCell>
-                                                    {format(
-                                                        new Date(
-                                                            reservation.checkInDate
-                                                        ),
-                                                        "MMM dd, yyyy"
-                                                    )}{" "}
-                                                    -
-                                                    {format(
-                                                        new Date(
-                                                            reservation.checkOutDate
-                                                        ),
-                                                        "MMM dd, yyyy"
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {formatCurrency(
-                                                        reservation.totalAmount
-                                                    )}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Button
-                                                        variant="contained"
-                                                        size="small"
-                                                        onClick={() =>
-                                                            handleSelectReservation(
-                                                                reservation
-                                                            )
-                                                        }
-                                                    >
-                                                        Select
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        )
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </TableContainer>
-                    )}
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={handleCloseReservationDialog}>
-                        Cancel
-                    </Button>
-                    {selectedReservation && (
-                        <Button
-                            onClick={handleCreateFromReservation}
-                            variant="contained"
-                            color="primary"
-                            disabled={isCreatingFromReservation}
-                        >
-                            {isCreatingFromReservation
-                                ? "Creating..."
-                                : "Create Direct"}
-                        </Button>
-                    )}
-                </DialogActions>
-            </Dialog>
+                searchReservation={searchReservation}
+                setSearchReservation={setSearchReservation}
+                reservationsData={reservationsData}
+                isLoadingReservations={isLoadingReservations}
+                selectedReservation={selectedReservation}
+                handleSelectReservation={handleSelectReservation}
+                handleCreateFromReservation={handleCreateFromReservation}
+                isCreatingFromReservation={isCreatingFromReservation}
+                formatCurrency={formatCurrency}
+                theme={theme}
+            />
 
             {/* Notification Snackbar */}
             <Snackbar
