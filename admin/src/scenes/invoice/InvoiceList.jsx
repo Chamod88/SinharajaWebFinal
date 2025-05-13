@@ -64,7 +64,7 @@ import {
     useSendInvoiceEmailMutation,
 } from "@/state/api"; // Update this import to match your API setup
 import { useNavigate } from "react-router-dom";
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_APP_BASE_URL;
 
 const statusOptions = [
     { label: "All", value: "" },
@@ -296,6 +296,7 @@ const InvoiceList = () => {
             window.open(`${API_BASE_URL}/api/invoices/${selectedInvoice._id}/pdf`, "_blank");
             handleMenuClose();
         }
+
     }
     // Get color for status chip
     const getStatusColor = (status) => {
