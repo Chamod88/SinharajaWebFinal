@@ -20,6 +20,8 @@ import {
 
 const router = express.Router();
 
+router.get("/:id/pdf", generateInvoicePdf);
+
 // Apply authentication middleware to all routes
 router.use(protect);
 
@@ -43,6 +45,6 @@ router
 // Special actions
 router.post("/:id/send", sendInvoiceEmail);
 router.patch("/:id/mark-paid", markInvoiceAsPaid);
-router.get("/:id/pdf", generateInvoicePdf);
+
 
 export default router;
