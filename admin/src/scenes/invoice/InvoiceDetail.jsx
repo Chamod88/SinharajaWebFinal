@@ -220,10 +220,10 @@ const InvoiceDetail = () => {
     // Format currency
     const formatCurrency = (amount) => {
         return new Intl.NumberFormat("en-LK", {
-          style: "currency",
-          currency: "LKR",
+            style: "currency",
+            currency: "LKR",
         }).format(amount);
-      };
+    };
 
     // Get color for status chip
     const getStatusColor = (status) => {
@@ -377,7 +377,7 @@ const InvoiceDetail = () => {
             <Grid container spacing={3}>
                 {/* Customer Information */}
                 <Grid item xs={12} md={6}>
-                    <Card sx={{ height: '100%' }}>
+                    <Card sx={{ height: "100%" }}>
                         <CardContent>
                             <Typography variant="h6" gutterBottom>
                                 Bill To
@@ -531,19 +531,6 @@ const InvoiceDetail = () => {
                                                     (invoice.children || 0)}
                                             </Typography>
                                         </Grid>
-                                        {invoice.packageName && (
-                                            <Grid item xs={4}>
-                                                <Typography
-                                                    variant="body2"
-                                                    color="text.secondary"
-                                                >
-                                                    Package
-                                                </Typography>
-                                                <Typography variant="body1">
-                                                    {invoice.packageName}
-                                                </Typography>
-                                            </Grid>
-                                        )}
                                     </Grid>
                                 </>
                             )}

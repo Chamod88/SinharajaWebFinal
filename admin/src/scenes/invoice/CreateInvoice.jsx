@@ -1,5 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Box, Button, CircularProgress, Alert, Snackbar, useTheme } from "@mui/material";
+import {
+    Box,
+    Button,
+    CircularProgress,
+    Alert,
+    Snackbar,
+    useTheme,
+} from "@mui/material";
 import { Save, ArrowBack } from "@mui/icons-material";
 import { useNavigate, useParams } from "react-router-dom";
 import { addDays, differenceInDays } from "date-fns";
@@ -21,7 +28,12 @@ import NotesCard from "@/components/invoices/NoteCard";
 import ReservationSearchDialog from "@/components/invoices/ReservationSearchDialog";
 
 // Import helper functions
-import { formatCurrency, getPackageName, getPackageDetails, getAddonDetails } from "@/components/invoices/utils/invoiceHelper";
+import {
+    formatCurrency,
+    getPackageName,
+    getPackageDetails,
+    getAddonDetails,
+} from "@/components/invoices/utils/invoiceHelper";
 
 const initialItem = {
     type: "accommodation",
@@ -79,10 +91,14 @@ const CreateInvoice = () => {
     });
 
     // API hooks
-    const [createInvoice, { isLoading: isCreating }] = useCreateInvoiceMutation();
-    const [updateInvoice, { isLoading: isUpdating }] = useUpdateInvoiceMutation();
-    const [createInvoiceFromReservation, { isLoading: isCreatingFromReservation }] = 
-        useCreateInvoiceFromReservationMutation();
+    const [createInvoice, { isLoading: isCreating }] =
+        useCreateInvoiceMutation();
+    const [updateInvoice, { isLoading: isUpdating }] =
+        useUpdateInvoiceMutation();
+    const [
+        createInvoiceFromReservation,
+        { isLoading: isCreatingFromReservation },
+    ] = useCreateInvoiceFromReservationMutation();
 
     // Fetch invoice data if in edit mode
     const {
@@ -179,8 +195,10 @@ const CreateInvoice = () => {
             invoiceData.checkInDate &&
             invoiceData.checkOutDate
         ) {
-            const checkIn = name === "checkInDate" ? date : invoiceData.checkInDate;
-            const checkOut = name === "checkOutDate" ? date : invoiceData.checkOutDate;
+            const checkIn =
+                name === "checkInDate" ? date : invoiceData.checkInDate;
+            const checkOut =
+                name === "checkOutDate" ? date : invoiceData.checkOutDate;
 
             if (checkIn && checkOut && checkOut > checkIn) {
                 const nights = differenceInDays(checkOut, checkIn);
@@ -202,7 +220,8 @@ const CreateInvoice = () => {
 
         // Recalculate amount if quantity or rate changes
         if (field === "quantity" || field === "rate") {
-            newItems[index].amount = newItems[index].quantity * newItems[index].rate;
+            newItems[index].amount =
+                newItems[index].quantity * newItems[index].rate;
         }
 
         setInvoiceData((prev) => ({
@@ -266,14 +285,19 @@ const CreateInvoice = () => {
             packageName: getPackageName(reservation.packageId),
         }));
 
-        // Add accommodation item
-        const baseRate = 150; // This should come from your rate configuration
+        // Calculate the nightly rate from the reservation's total amount
+        // If we have totalAmount and nights, we can derive the nightly rate
+        const totalReservationAmount = reservation.totalAmount || 0;
+        const nightlyRate =
+            nights > 0 ? Math.round(totalReservationAmount / nights) : 0;
+
+        // Add accommodation item with the calculated rate
         const accommodationItem = {
             type: "accommodation",
-            description: `Villa Stay (${nights} nights)`,
+            description: `Dome Stay (${nights} nights)`,
             quantity: nights,
-            rate: baseRate,
-            amount: baseRate * nights,
+            rate: nightlyRate,
+            amount: nightlyRate * nights,
         };
 
         // Add package item if applicable
@@ -308,8 +332,18 @@ const CreateInvoice = () => {
             });
         }
 
-        // Combine all items
-        const allItems = [accommodationItem, ...packageItems, ...addonItems];
+        // If the reservation includes itemized costs, use those instead
+        // This is assuming your reservation object might have a breakdown of costs
+        const allItems = reservation.itemizedCosts
+            ? reservation.itemizedCosts.map((item) => ({
+                  type: item.type || "accommodation",
+                  description:
+                      item.description || `Villa Stay (${nights} nights)`,
+                  quantity: item.quantity || nights,
+                  rate: item.rate || item.amount / (item.quantity || 1),
+                  amount: item.amount || 0,
+              }))
+            : [accommodationItem, ...packageItems, ...addonItems];
 
         setInvoiceData((prev) => ({
             ...prev,
@@ -490,7 +524,9 @@ const CreateInvoice = () => {
             <form onSubmit={handleSubmit}>
                 <FlexBetween mb={2}>
                     <Header
-                        title={isEditMode ? "Edit Invoice" : "Create New Invoice"}
+                        title={
+                            isEditMode ? "Edit Invoice" : "Create New Invoice"
+                        }
                         subtitle={
                             isEditMode
                                 ? `Editing invoice #${invoiceToEdit?.data?.invoiceNumber}`
@@ -525,7 +561,7 @@ const CreateInvoice = () => {
                     </Box>
                 </FlexBetween>
 
-                <CustomerDetailsCard 
+                <CustomerDetailsCard
                     invoiceData={invoiceData}
                     handleChange={handleChange}
                     handleOpenReservationDialog={handleOpenReservationDialog}
@@ -548,10 +584,29 @@ const CreateInvoice = () => {
                     theme={theme}
                 />
 
-                <NotesCard 
+                <NotesCard
                     invoiceData={invoiceData}
                     handleChange={handleChange}
                 />
+
+                {/* Bottom buttons */}
+                <Box display="flex" justifyContent="flex-end" mt={3} mb={2}>
+                    <Button
+                        type="submit"
+                        variant="contained"
+                        color="secondary"
+                        startIcon={<Save />}
+                        disabled={isCreating || isUpdating}
+                    >
+                        {isEditMode
+                            ? isUpdating
+                                ? "Updating..."
+                                : "Update Invoice"
+                            : isCreating
+                            ? "Creating..."
+                            : "Create Invoice"}
+                    </Button>
+                </Box>
             </form>
 
             <ReservationSearchDialog
