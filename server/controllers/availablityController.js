@@ -149,8 +149,8 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
 
     // Log received dates in ISO format for debugging
     console.log("Received date range in ISO format:", 
-        startDate ? new Date(startDate).toISOString() : null, 
-        endDate ? new Date(endDate).toISOString() : null
+        startDate, 
+        endDate
     );
 
     // Default to current month if dates not provided
@@ -170,14 +170,14 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
     );
 
     try {
-        // Get all reservations in the date range - use ISO date strings for consistent comparison
+        // Get all reservations in the date range - use Date objects for MongoDB queries
         const reservations = await Reservation.find({
             $or: [
-                { checkInDate: { $lte: end.toISOString(), $gte: start.toISOString() } },
-                { checkOutDate: { $lte: end.toISOString(), $gte: start.toISOString() } },
+                { checkInDate: { $lte: end, $gte: start } },
+                { checkOutDate: { $lte: end, $gte: start } },
                 {
-                    checkInDate: { $lte: start.toISOString() },
-                    checkOutDate: { $gte: end.toISOString() },
+                    checkInDate: { $lte: start },
+                    checkOutDate: { $gte: end },
                 },
             ],
             status: { $nin: ["cancelled"] },

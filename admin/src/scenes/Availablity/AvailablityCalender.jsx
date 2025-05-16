@@ -118,13 +118,14 @@ const AvailabilityCalendar = () => {
         // Only proceed if calendarDate is valid
         if (!calendarDate) return;
 
-        // Explicitly set time to beginning/end of day to avoid timezone issues
+        // Create date objects with explicit timezone handling
         const newStartDate = startOfMonth(calendarDate);
         newStartDate.setHours(0, 0, 0, 0);
 
         const newEndDate = endOfMonth(calendarDate);
         newEndDate.setHours(23, 59, 59, 999);
 
+        // Log for debugging
         console.log(
             "Updating date range for calendar:",
             format(newStartDate, "yyyy-MM-dd"),
@@ -136,15 +137,32 @@ const AvailabilityCalendar = () => {
         setStartDate(newStartDate);
         setEndDate(newEndDate);
 
-        // Create the formatted date strings for API
-        const startDateStr = newStartDate.toISOString();
-        const endDateStr = newEndDate.toISOString();
+        // Format dates as strings using date-fns format instead of ISO strings
+        // This approach is more compatible with how the backend expects dates
+        const startDateStr = format(
+            newStartDate,
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
+        );
+        const endDateStr = format(newEndDate, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
 
+        console.log(
+            "Sending formatted date strings to API:",
+            startDateStr,
+            endDateStr
+        );
+
+        // Manually trigger a refetch with the new parameters
         refetchCalendar({
             startDate: startDateStr,
             endDate: endDateStr,
         });
     }, [calendarDate, refetchCalendar]);
+
+    useEffect(() => {
+        if (calendarData?.data?.events) {
+            debugEvents(calendarData.data.events);
+        }
+    }, [calendarData]);
 
     // Handle month change in calendar
     const handleDatesSet = (dateInfo) => {
@@ -260,6 +278,64 @@ const AvailabilityCalendar = () => {
         return format(new Date(date), "MMMM d, yyyy");
     };
 
+    const processEventsBeforeRendering = (events) => {
+        if (!events || !Array.isArray(events)) return [];
+
+        return events.map((event) => {
+            // Create a new object instead of modifying the original
+            return {
+                ...event,
+                start:
+                    typeof event.start === "string"
+                        ? new Date(event.start)
+                        : event.start,
+                end:
+                    typeof event.end === "string"
+                        ? new Date(event.end)
+                        : event.end,
+            };
+        });
+    };
+
+    // Add a debugging function to help diagnose date issues
+    const debugEvents = (events) => {
+        if (!events || events.length === 0) {
+            console.log("No events to debug");
+            return;
+        }
+
+        console.log(`Debugging ${events.length} events:`);
+        events.forEach((event, index) => {
+            console.log(`Event ${index + 1}:`);
+            console.log(`- Title: ${event.title}`);
+            // Safely access date properties
+            console.log(
+                `- Start: ${
+                    event.start
+                        ? typeof event.start === "string"
+                            ? event.start
+                            : event.start.toISOString()
+                        : "undefined"
+                }`
+            );
+            console.log(
+                `- End: ${
+                    event.end
+                        ? typeof event.end === "string"
+                            ? event.end
+                            : event.end.toISOString()
+                        : "undefined"
+                }`
+            );
+            console.log(`- isBlocked: ${event.isBlocked || false}`);
+            if (event.reservation) {
+                console.log(`- Reservation ID: ${event.reservation.id}`);
+                console.log(`- Status: ${event.reservation.status}`);
+            }
+            console.log("---");
+        });
+    };
+
     return (
         <Box m="1.5rem 2.5rem">
             <FlexBetween mb={2}>
@@ -320,20 +396,6 @@ const AvailabilityCalendar = () => {
                                     dateAdapter={AdapterDateFns}
                                 >
                                     <FullCalendar
-                                        timeZone="local"
-                                        eventDataTransform={(event) => {
-                                            if (
-                                                typeof event.start === "string"
-                                            ) {
-                                                event.start = new Date(
-                                                    event.start
-                                                );
-                                            }
-                                            if (typeof event.end === "string") {
-                                                event.end = new Date(event.end);
-                                            }
-                                            return event;
-                                        }}
                                         plugins={[
                                             dayGridPlugin,
                                             timeGridPlugin,
@@ -346,9 +408,9 @@ const AvailabilityCalendar = () => {
                                         }}
                                         initialView="dayGridMonth"
                                         initialDate={calendarDate} // Set the initial date explicitly
-                                        events={
+                                        events={processEventsBeforeRendering(
                                             calendarData?.data?.events || []
-                                        }
+                                        )} // Pre-process events
                                         eventClick={handleEventClick}
                                         eventDidMount={(info) => {
                                             console.log(
@@ -370,6 +432,7 @@ const AvailabilityCalendar = () => {
                                         eventDisplay="block"
                                         eventBackgroundColor="#1e88e5"
                                         eventBorderColor="#1e88e5"
+                                        timeZone="local" // Add this to use the browser's local timezone
                                         dayCellClassNames={(arg) => {
                                             const today = new Date();
                                             if (
