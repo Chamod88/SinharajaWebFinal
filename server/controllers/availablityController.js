@@ -154,7 +154,7 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
     const { startDate, endDate } = req.query;
 
     // Log received dates in ISO format for debugging
-    console.log("Received date range in ISO format:", startDate, endDate);
+    console.log("Received date range in controller:", startDate, endDate);
 
     // Default to current month if dates not provided
     const start = startDate ? new Date(startDate) : new Date();
@@ -168,7 +168,7 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
 
     // Log processed dates for debugging
     console.log(
-        "Processed date range:",
+        "Processed date range in controller:",
         start.toISOString(),
         end.toISOString()
     );

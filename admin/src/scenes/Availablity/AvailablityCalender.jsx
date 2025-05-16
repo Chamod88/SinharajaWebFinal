@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
     Box,
     Button,
@@ -61,12 +61,16 @@ import FlexBetween from "@/components/FlexBetween";
 
 const AvailabilityCalendar = () => {
     const theme = useTheme();
+    const calendarRef = useRef(null);
+    const initialRenderRef = useRef(true); // Add this ref to track initial render
 
-    // State for date range
-    const [calendarDate, setCalendarDate] = useState(new Date());
+    // State for date range - initialize with current month
+    const today = new Date();
+    const [calendarDate, setCalendarDate] = useState(today);
     const [isInitialized, setIsInitialized] = useState(false);
-    const [startDate, setStartDate] = useState(startOfMonth(new Date()));
-    const [endDate, setEndDate] = useState(endOfMonth(new Date()));
+    const [startDate, setStartDate] = useState(startOfMonth(today));
+    const [endDate, setEndDate] = useState(endOfMonth(today));
+    const [isManualDateChange, setIsManualDateChange] = useState(false);
 
     // Dialog states
     const [blockDialogOpen, setBlockDialogOpen] = useState(false);
@@ -118,6 +122,10 @@ const AvailabilityCalendar = () => {
         // Only proceed if calendarDate is valid
         if (!calendarDate) return;
 
+        // Store current date for debugging
+        const currentDateMonth = calendarDate.getMonth();
+        const currentDateYear = calendarDate.getFullYear();
+
         // Create date objects with explicit timezone handling
         const newStartDate = startOfMonth(calendarDate);
         newStartDate.setHours(0, 0, 0, 0);
@@ -125,20 +133,35 @@ const AvailabilityCalendar = () => {
         const newEndDate = endOfMonth(calendarDate);
         newEndDate.setHours(23, 59, 59, 999);
 
+        // Double-check we're not changing months unexpectedly
+        if (
+            newStartDate.getMonth() !== currentDateMonth ||
+            newStartDate.getFullYear() !== currentDateYear
+        ) {
+            console.warn(
+                "WARNING: Month mismatch detected in date calculation",
+                {
+                    current: `${currentDateMonth}/${currentDateYear}`,
+                    calculated: `${newStartDate.getMonth()}/${newStartDate.getFullYear()}`,
+                }
+            );
+        }
+
         // Log for debugging
         console.log(
             "Updating date range for calendar:",
             format(newStartDate, "yyyy-MM-dd"),
             "to",
-            format(newEndDate, "yyyy-MM-dd")
+            format(newEndDate, "yyyy-MM-dd"),
+            "- Current month:",
+            format(calendarDate, "MMMM yyyy")
         );
 
         // Update state
         setStartDate(newStartDate);
         setEndDate(newEndDate);
 
-        // Format dates as strings using date-fns format instead of ISO strings
-        // This approach is more compatible with how the backend expects dates
+        // Format dates as strings using date-fns format
         const startDateStr = format(
             newStartDate,
             "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
@@ -155,8 +178,22 @@ const AvailabilityCalendar = () => {
         refetchCalendar({
             startDate: startDateStr,
             endDate: endDateStr,
+        }).then(() => {
+            // Reset the manual change flag after the API call
+            setIsManualDateChange(false);
         });
     }, [calendarDate, refetchCalendar]);
+
+    // 4. Add this useEffect to prevent unexpected month changes
+    useEffect(() => {
+        // This effect runs only once after the component mounts
+        // It ensures the calendar stays on the current month during initialization
+        const timer = setTimeout(() => {
+            setIsInitialized(true);
+        }, 500);
+
+        return () => clearTimeout(timer);
+    }, []);
 
     useEffect(() => {
         if (calendarData?.data?.events) {
@@ -166,12 +203,49 @@ const AvailabilityCalendar = () => {
 
     // Handle month change in calendar
     const handleDatesSet = (dateInfo) => {
+        console.log("datesSet event triggered with date:", dateInfo.start);
+
+        // On first render, don't allow the date to change automatically
+        if (initialRenderRef.current) {
+            initialRenderRef.current = false;
+            console.log(
+                "Ignoring first datesSet event to prevent automatic month change"
+            );
+            return;
+        }
+
+        // Skip if this is from a manual navigation
+        if (isManualDateChange) {
+            console.log("Ignoring datesSet during manual navigation");
+            return;
+        }
+
+        // Only initialize or change if actually different month
         if (!isInitialized) {
+            console.log("Calendar initialized with date:", dateInfo.start);
             setIsInitialized(true);
             setCalendarDate(dateInfo.start);
         } else if (!isSameMonth(dateInfo.start, calendarDate)) {
-            // Only update if the month actually changed
+            console.log("Month changed automatically to:", dateInfo.start);
             setCalendarDate(dateInfo.start);
+        } else {
+            console.log("No month change needed - same month");
+        }
+    };
+
+    const handleMonthChange = (newDate) => {
+        console.log("Manual month change to:", format(newDate, "yyyy-MM-dd"));
+        setIsManualDateChange(true);
+        // Ensure we preserve the day when changing months to avoid date shifting
+        const newDateWithSameDay = new Date(calendarDate);
+        newDateWithSameDay.setMonth(newDate.getMonth());
+        newDateWithSameDay.setFullYear(newDate.getFullYear());
+        setCalendarDate(newDateWithSameDay);
+
+        // Force update the calendar's visible date if we have a ref to it
+        if (calendarRef.current) {
+            const calendarApi = calendarRef.current.getApi();
+            calendarApi.gotoDate(newDateWithSameDay);
         }
     };
 
@@ -396,21 +470,22 @@ const AvailabilityCalendar = () => {
                                     dateAdapter={AdapterDateFns}
                                 >
                                     <FullCalendar
+                                        ref={calendarRef}
                                         plugins={[
                                             dayGridPlugin,
                                             timeGridPlugin,
                                             interactionPlugin,
                                         ]}
                                         headerToolbar={{
-                                            left: "prev,next today",
+                                            left: "", // Remove default navigation
                                             center: "title",
                                             right: "dayGridMonth,timeGridWeek",
                                         }}
                                         initialView="dayGridMonth"
-                                        initialDate={calendarDate} // Set the initial date explicitly
+                                        initialDate={calendarDate}
                                         events={processEventsBeforeRendering(
                                             calendarData?.data?.events || []
-                                        )} // Pre-process events
+                                        )}
                                         eventClick={handleEventClick}
                                         eventDidMount={(info) => {
                                             console.log(
@@ -432,7 +507,11 @@ const AvailabilityCalendar = () => {
                                         eventDisplay="block"
                                         eventBackgroundColor="#1e88e5"
                                         eventBorderColor="#1e88e5"
-                                        timeZone="local" // Add this to use the browser's local timezone
+                                        timeZone="local"
+                                        // Add defaultDate prop to reinforce the initial month
+                                        defaultDate={calendarDate}
+                                        // Disable date navigation within the calendar
+                                        navLinks={false}
                                         dayCellClassNames={(arg) => {
                                             const today = new Date();
                                             if (
