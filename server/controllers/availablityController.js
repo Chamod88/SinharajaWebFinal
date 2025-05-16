@@ -147,8 +147,11 @@ export const checkAvailability = asyncHandler(async (req, res) => {
 export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
     const { startDate, endDate } = req.query;
 
-    // In your controller
-    console.log("Received date range:", startDate, endDate);
+    // Log received dates in ISO format for debugging
+    console.log("Received date range in ISO format:", 
+        startDate ? new Date(startDate).toISOString() : null, 
+        endDate ? new Date(endDate).toISOString() : null
+    );
 
     // Default to current month if dates not provided
     const start = startDate ? new Date(startDate) : new Date();
@@ -160,19 +163,28 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
     end.setDate(0); // Last day of month
     end.setHours(23, 59, 59, 999);
 
+    // Log processed dates for debugging
+    console.log("Processed date range:", 
+        start.toISOString(), 
+        end.toISOString()
+    );
+
     try {
-        // Get all reservations in the date range
+        // Get all reservations in the date range - use ISO date strings for consistent comparison
         const reservations = await Reservation.find({
             $or: [
-                { checkInDate: { $lte: end, $gte: start } },
-                { checkOutDate: { $lte: end, $gte: start } },
+                { checkInDate: { $lte: end.toISOString(), $gte: start.toISOString() } },
+                { checkOutDate: { $lte: end.toISOString(), $gte: start.toISOString() } },
                 {
-                    checkInDate: { $lte: start },
-                    checkOutDate: { $gte: end },
+                    checkInDate: { $lte: start.toISOString() },
+                    checkOutDate: { $gte: end.toISOString() },
                 },
             ],
             status: { $nin: ["cancelled"] },
         }).lean();
+
+        // Log found reservations for debugging
+        console.log(`Found ${reservations.length} reservations`);
 
         // Get all explicitly blocked dates
         const blockedDates = await Availability.find({
@@ -185,6 +197,7 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
 
         // Add reservations to events
         reservations.forEach((reservation) => {
+            // Ensure dates are properly parsed
             const checkIn = new Date(reservation.checkInDate);
             const checkOut = new Date(reservation.checkOutDate);
 
@@ -192,11 +205,13 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
             const eventStart = checkIn < start ? start : checkIn;
             const eventEnd = checkOut > end ? end : checkOut;
 
+            console.log(`Processing reservation: ${reservation._id}, dates: ${checkIn.toISOString()} - ${checkOut.toISOString()}`);
+
             calendarEvents.push({
                 id: `reservation-${reservation._id}`,
                 title: `${reservation.firstName} ${reservation.lastName}`,
-                start: eventStart,
-                end: eventEnd,
+                start: eventStart.toISOString(), // Use ISO format for consistency
+                end: eventEnd.toISOString(),     // Use ISO format for consistency
                 checkInTime: reservation.checkInTime || "14:00",
                 checkOutTime: reservation.checkOutTime || "12:00",
                 reservation: {
@@ -211,11 +226,15 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
 
         // Add blocked dates to events
         blockedDates.forEach((block) => {
+            const blockStart = new Date(block.date);
+            const blockEnd = new Date(block.date);
+            blockEnd.setDate(blockEnd.getDate() + 1);
+
             calendarEvents.push({
                 id: `block-${block._id}`,
                 title: block.blockReason || "Blocked",
-                start: block.date,
-                end: addDays(block.date, 1),
+                start: blockStart.toISOString(), // Use ISO format for consistency
+                end: blockEnd.toISOString(),     // Use ISO format for consistency
                 isBlocked: true,
                 reason: block.blockReason,
                 color: "#e57373", // Light red for blocked dates

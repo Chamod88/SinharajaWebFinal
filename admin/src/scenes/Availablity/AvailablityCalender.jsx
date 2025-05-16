@@ -1,4 +1,3 @@
-
 /* eslint-disable no-unused-vars */
 import React, { useState, useEffect } from "react";
 import {
@@ -50,7 +49,7 @@ import {
     startOfMonth,
     endOfMonth,
     addMonths,
-     isSameMonth 
+    isSameMonth,
 } from "date-fns";
 import {
     useGetAvailabilityCalendarQuery,
@@ -138,13 +137,9 @@ const AvailabilityCalendar = () => {
         setEndDate(newEndDate);
 
         // Create the formatted date strings for API
-        const startDateStr = format(
-            newStartDate,
-            "yyyy-MM-dd'T'00:00:00.000'Z'"
-        );
-        const endDateStr = format(newEndDate, "yyyy-MM-dd'T'23:59:59.999'Z'");
+        const startDateStr = newStartDate.toISOString();
+        const endDateStr = newEndDate.toISOString();
 
-        // Manually trigger a refetch with the new parameters instead of relying on dependency changes
         refetchCalendar({
             startDate: startDateStr,
             endDate: endDateStr,
@@ -325,6 +320,20 @@ const AvailabilityCalendar = () => {
                                     dateAdapter={AdapterDateFns}
                                 >
                                     <FullCalendar
+                                        timeZone="local"
+                                        eventDataTransform={(event) => {
+                                            if (
+                                                typeof event.start === "string"
+                                            ) {
+                                                event.start = new Date(
+                                                    event.start
+                                                );
+                                            }
+                                            if (typeof event.end === "string") {
+                                                event.end = new Date(event.end);
+                                            }
+                                            return event;
+                                        }}
                                         plugins={[
                                             dayGridPlugin,
                                             timeGridPlugin,
