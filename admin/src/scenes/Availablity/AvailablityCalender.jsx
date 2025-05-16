@@ -1,3 +1,4 @@
+
 /* eslint-disable no-unused-vars */
 import React, { useState, useEffect } from "react";
 import {
@@ -49,6 +50,7 @@ import {
     startOfMonth,
     endOfMonth,
     addMonths,
+     isSameMonth 
 } from "date-fns";
 import {
     useGetAvailabilityCalendarQuery,
@@ -63,6 +65,7 @@ const AvailabilityCalendar = () => {
 
     // State for date range
     const [calendarDate, setCalendarDate] = useState(new Date());
+    const [isInitialized, setIsInitialized] = useState(false);
     const [startDate, setStartDate] = useState(startOfMonth(new Date()));
     const [endDate, setEndDate] = useState(endOfMonth(new Date()));
 
@@ -98,23 +101,24 @@ const AvailabilityCalendar = () => {
         data: calendarData,
         isLoading: isLoadingCalendar,
         refetch: refetchCalendar,
-    } = useGetAvailabilityCalendarQuery({
-        startDate: format(startDate, "yyyy-MM-dd'T'00:00:00.000'Z'"),
-        endDate: format(endDate, "yyyy-MM-dd'T'23:59:59.999'Z'"),
-    });
-
+    } = useGetAvailabilityCalendarQuery(
+        {
+            startDate: format(startDate, "yyyy-MM-dd'T'00:00:00.000'Z'"),
+            endDate: format(endDate, "yyyy-MM-dd'T'23:59:59.999'Z'"),
+        },
+        {
+            skip: !startDate || !endDate, // Skip the query until we have valid dates
+            refetchOnMountOrArgChange: true,
+        }
+    );
     const [blockDates, { isLoading: isBlocking }] = useBlockDatesMutation();
     const [unblockDates, { isLoading: isUnblocking }] =
         useUnblockDatesMutation();
 
-    // Update date range when calendar date changes
-    // useEffect(() => {
-    //     setStartDate(startOfMonth(calendarDate));
-    //     setEndDate(endOfMonth(calendarDate));
-    // }, [calendarDate]);
-
-    // Update date range when calendar date changes
     useEffect(() => {
+        // Only proceed if calendarDate is valid
+        if (!calendarDate) return;
+
         // Explicitly set time to beginning/end of day to avoid timezone issues
         const newStartDate = startOfMonth(calendarDate);
         newStartDate.setHours(0, 0, 0, 0);
@@ -123,32 +127,39 @@ const AvailabilityCalendar = () => {
         newEndDate.setHours(23, 59, 59, 999);
 
         console.log(
-            "Date range for API:",
+            "Updating date range for calendar:",
             format(newStartDate, "yyyy-MM-dd"),
             "to",
             format(newEndDate, "yyyy-MM-dd")
         );
 
+        // Update state
         setStartDate(newStartDate);
         setEndDate(newEndDate);
-    }, [calendarDate]);
 
-    // Refetch calendar data when date range changes
-    useEffect(() => {
-        refetchCalendar();
-    }, [startDate, endDate, refetchCalendar]);
+        // Create the formatted date strings for API
+        const startDateStr = format(
+            newStartDate,
+            "yyyy-MM-dd'T'00:00:00.000'Z'"
+        );
+        const endDateStr = format(newEndDate, "yyyy-MM-dd'T'23:59:59.999'Z'");
 
-    // Check if data loaded correctly
-    useEffect(() => {
-        if (calendarData) {
-            console.log("Calendar data:", calendarData);
-            console.log("Events:", calendarData?.data?.events || []);
-        }
-    }, [calendarData]);
+        // Manually trigger a refetch with the new parameters instead of relying on dependency changes
+        refetchCalendar({
+            startDate: startDateStr,
+            endDate: endDateStr,
+        });
+    }, [calendarDate, refetchCalendar]);
 
     // Handle month change in calendar
     const handleDatesSet = (dateInfo) => {
-        setCalendarDate(dateInfo.start);
+        if (!isInitialized) {
+            setIsInitialized(true);
+            setCalendarDate(dateInfo.start);
+        } else if (!isSameMonth(dateInfo.start, calendarDate)) {
+            // Only update if the month actually changed
+            setCalendarDate(dateInfo.start);
+        }
     };
 
     // Handle event click
@@ -325,16 +336,17 @@ const AvailabilityCalendar = () => {
                                             right: "dayGridMonth,timeGridWeek",
                                         }}
                                         initialView="dayGridMonth"
+                                        initialDate={calendarDate} // Set the initial date explicitly
                                         events={
                                             calendarData?.data?.events || []
                                         }
                                         eventClick={handleEventClick}
                                         eventDidMount={(info) => {
-                                            // Debug each event as it's mounted
                                             console.log(
                                                 "Event mounted:",
                                                 info.event.title,
-                                                info.event.start
+                                                info.event.start,
+                                                info.event.extendedProps
                                             );
                                         }}
                                         dateClick={handleDateClick}
