@@ -13,6 +13,7 @@ import {
   Grid,
   Typography,
   CircularProgress,
+  Box
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
@@ -53,6 +54,10 @@ const BlockDateDialog = ({
     const formattedData = {
       startDate: format(startDate, 'yyyy-MM-dd'),
       endDate: format(endDate, 'yyyy-MM-dd'),
+      // Add time fields that backend expects
+      startTime: "00:00",  // Default full day start
+      endTime: "23:59",    // Default full day end
+      isTimeSpecific: false, // We're blocking full days
       reason,
       isRepeating,
       repeatPattern,
