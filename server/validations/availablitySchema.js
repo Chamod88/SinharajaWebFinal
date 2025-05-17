@@ -63,7 +63,7 @@ export const timeSlotAvailabilitySchema = Joi.object({
 // From your server/validations/availablitySchema.js
 export const blockDatesSchema = Joi.object({
     startDate: Joi.date().iso().required(),
-    endDate: Joi.date().iso().greater(Joi.ref("startDate")).required(),
+  endDate: Joi.date().iso().min(Joi.ref('startDate')).required(),
     // Time fields
     startTime: Joi.string()
         .pattern(/^([01]\d|2[0-3]):([0-5]\d)$/)
