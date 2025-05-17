@@ -265,6 +265,7 @@ export const getAvailabilityCalendar = asyncHandler(async (req, res) => {
     }
 });
 
+
 /**
  * @desc    Block dates
  * @route   POST /api/availability/block
@@ -285,14 +286,27 @@ export const blockDates = asyncHandler(async (req, res) => {
 
     try {
         const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0); // Normalize to start of day
+        
         const end = new Date(endDate);
-
-        // Generate dates to block
-        let datesToBlock = eachDayOfInterval({ start, end });
+        end.setHours(23, 59, 59, 999); // Normalize to end of day
+        
+        console.log(`Blocking dates from ${start.toISOString()} to ${end.toISOString()}, reason: ${reason}`);
+        
+        // Generate dates to block using a more explicit approach
+        let datesToBlock = [];
+        const currentDate = new Date(start);
+        while (currentDate <= end) {
+            // Create a new date object for each day to avoid reference issues
+            datesToBlock.push(new Date(currentDate));
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
 
         // Generate repeating dates if needed
         if (isRepeating && repeatUntil) {
             const repeatEndDate = new Date(repeatUntil);
+            repeatEndDate.setHours(23, 59, 59, 999); // Normalize to end of day
+            
             const additionalDates = generateRepeatingDates(
                 start,
                 end,
@@ -303,23 +317,25 @@ export const blockDates = asyncHandler(async (req, res) => {
             datesToBlock = [...datesToBlock, ...additionalDates];
         }
 
-        if (isTimeSpecific) {
-            // For time-specific blocks, we need to modify the availability model
-            // to support time slots, but this is a complex change that would require
-            // significant model modifications. For now, we'll just block the full days.
-            console.log(`Time-specific blocking requested but not fully implemented. 
-                Blocking full days from ${startTime} to ${endTime}`);
-        }
+        console.log(`Generated ${datesToBlock.length} dates to block`);
 
-        // Create availability records for each date
+        // First, clean up any existing availability records for these dates to avoid conflicts
+        const cleanupResult = await Availability.deleteMany({
+            date: { $in: datesToBlock }
+        });
+        
+        console.log(`Cleaned up ${cleanupResult.deletedCount} existing availability records`);
+
+        // Prepare availability records with explicit date objects
         const availabilityRecords = datesToBlock.map((date) => ({
-            date,
+            date: new Date(date),
             isAvailable: false,
             isBlocked: true,
             blockReason: reason || "Administratively blocked",
             createdBy: req.user?.id || "system",
             updatedBy: req.user?.id || "system",
-            // We could add time slots here if the model supported it
+            createdAt: new Date(),
+            updatedAt: new Date(),
             timeInfo: isTimeSpecific
                 ? {
                       startTime,
@@ -329,13 +345,15 @@ export const blockDates = asyncHandler(async (req, res) => {
                 : null,
         }));
 
-        // Use bulk operation to create/update availability records
-        await Availability.bulkUpdateAvailability(availabilityRecords);
+        // Use insertMany for more reliable creation
+        const insertResult = await Availability.insertMany(availabilityRecords);
+        
+        console.log(`Successfully inserted ${insertResult.length} availability records`);
 
         res.status(200).json({
             success: true,
-            message: `Successfully blocked ${datesToBlock.length} dates`,
-            count: datesToBlock.length,
+            message: `Successfully blocked ${insertResult.length} dates`,
+            count: insertResult.length,
             timeSpecific: isTimeSpecific,
         });
     } catch (error) {
@@ -347,6 +365,7 @@ export const blockDates = asyncHandler(async (req, res) => {
         });
     }
 });
+
 
 /**
  * @desc    Unblock previously blocked dates
@@ -363,38 +382,128 @@ export const unblockDates = asyncHandler(async (req, res) => {
     } = req.body;
 
     try {
-        // Date range to unblock
+        // Convert string dates to Date objects and normalize time components
         const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        
         const end = new Date(endDate);
-
-        if (isTimeSpecific && startTime && endTime) {
-            // For time-specific unblocking, we would need to modify just the time slots
-            // But our current model doesn't support this, so we'll unblock full days
-            console.log(`Time-specific unblocking requested but not fully implemented. 
-                Unblocking full days that were blocked from ${startTime} to ${endTime}`);
+        end.setHours(23, 59, 59, 999);
+        
+        console.log(`Unblocking dates from ${start.toISOString()} to ${end.toISOString()}`);
+        
+        // Generate all dates in the range to ensure comprehensive operation
+        let datesToUnblock = [];
+        const currentDate = new Date(start);
+        
+        while (currentDate <= end) {
+            datesToUnblock.push(new Date(currentDate));
+            currentDate.setDate(currentDate.getDate() + 1);
         }
-
-        // Update availability records to unblock dates
-        const result = await Availability.updateMany(
-            {
-                date: { $gte: start, $lte: end },
-                isBlocked: true,
-            },
-            {
-                $set: {
-                    isBlocked: false,
-                    isAvailable: true,
-                    updatedBy: req.user?.id || "system",
+        
+        console.log(`Generated ${datesToUnblock.length} dates to unblock: `, 
+            datesToUnblock.map(d => d.toISOString()));
+        
+        // First, check if blocked dates exist for debugging
+        const blockedDates = await Availability.find({
+            date: { $in: datesToUnblock },
+            isBlocked: true
+        }).lean();
+        
+        console.log(`Found ${blockedDates.length} blocked dates in the database`);
+        if (blockedDates.length > 0) {
+            console.log('Sample blocked date:', {
+                id: blockedDates[0]._id,
+                date: blockedDates[0].date,
+                isBlocked: blockedDates[0].isBlocked
+            });
+        }
+        
+        // Approach 1: Delete records completely (most reliable approach)
+        const deleteResult = await Availability.deleteMany({
+            date: { $in: datesToUnblock },
+            isBlocked: true
+        });
+        
+        console.log(`Delete result:`, deleteResult);
+        
+        if (deleteResult.deletedCount > 0) {
+            res.status(200).json({
+                success: true,
+                message: `Successfully unblocked ${deleteResult.deletedCount} dates`,
+                count: deleteResult.deletedCount,
+                method: "delete"
+            });
+            return;
+        }
+        
+        // Approach 2: Try updating with explicit date matching
+        const updatePromises = datesToUnblock.map(async (date) => {
+            // Create a date range for this specific day
+            const dayStart = new Date(date);
+            dayStart.setHours(0, 0, 0, 0);
+            
+            const dayEnd = new Date(date);
+            dayEnd.setHours(23, 59, 59, 999);
+            
+            return Availability.updateMany(
+                {
+                    date: {
+                        $gte: dayStart,
+                        $lte: dayEnd
+                    },
+                    isBlocked: true
                 },
-                $unset: { blockReason: "" },
+                {
+                    $set: {
+                        isBlocked: false,
+                        isAvailable: true,
+                        updatedBy: req.user?.id || "system",
+                        updatedAt: new Date()
+                    },
+                    $unset: { blockReason: "" }
+                }
+            );
+        });
+        
+        const updateResults = await Promise.all(updatePromises);
+        const totalModified = updateResults.reduce((sum, result) => sum + result.modifiedCount, 0);
+        
+        console.log(`Individual day updates total modified:`, totalModified);
+        
+        // Approach 3: Try direct ID updates if we have specific documents
+        let individualUpdates = 0;
+        if (blockedDates.length > 0 && totalModified === 0) {
+            console.log("Trying direct ID updates for each blocked date");
+            
+            for (const block of blockedDates) {
+                const updateResult = await Availability.findByIdAndUpdate(
+                    block._id,
+                    {
+                        $set: {
+                            isBlocked: false,
+                            isAvailable: true,
+                            updatedBy: req.user?.id || "system",
+                            updatedAt: new Date()
+                        },
+                        $unset: { blockReason: "" }
+                    }
+                );
+                
+                if (updateResult) {
+                    individualUpdates++;
+                }
             }
-        );
-
+            
+            console.log(`Direct ID updates completed: ${individualUpdates}`);
+        }
+        
         res.status(200).json({
             success: true,
-            message: `Successfully unblocked dates`,
-            count: result.modifiedCount,
-            timeSpecific: isTimeSpecific,
+            message: `Successfully processed unblock request`,
+            batchUpdateCount: totalModified,
+            individualUpdateCount: individualUpdates,
+            foundBlockedDates: blockedDates.length,
+            requestedDates: datesToUnblock.length
         });
     } catch (error) {
         console.error("Error unblocking dates:", error);

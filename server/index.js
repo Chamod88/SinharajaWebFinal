@@ -94,6 +94,8 @@ const startServer = async () => {
     try {
         await connectDB(); // Connect to MongoDB
 
+
+
         const User = (await import("./models/User.js")).default;
         await User.createDefaultAdmin();
 
