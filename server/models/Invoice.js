@@ -227,6 +227,9 @@ InvoiceSchema.statics.generateInvoiceNumber = async function() {
 // Static method to create an invoice from reservation
 InvoiceSchema.statics.createFromReservation = async function(reservationId) {
   const Reservation = mongoose.model('Reservation');
+  const Package = mongoose.model('Package');
+  const AddOn = mongoose.model('AddOn');
+  
   const reservation = await Reservation.findById(reservationId);
   
   if (!reservation) {
@@ -240,17 +243,6 @@ InvoiceSchema.statics.createFromReservation = async function(reservationId) {
   
   // Create invoice items array
   const items = [];
-  
-  items.push({
-    type: 'accommodation',
-    description: `Dome Villa Stay (${nights} nights)`,
-    quantity: nights,
-    rate: accommodationRate,
-    amount: accommodationRate * nights,
-    startDate: reservation.checkInDate,
-    endDate: reservation.checkOutDate,
-    nights
-  });
   
   // Add package if selected
   if (reservation.packageId) {
@@ -270,15 +262,12 @@ InvoiceSchema.statics.createFromReservation = async function(reservationId) {
           quantity: nights,
           rate: packageDetails.price,
           amount: packageDetails.price * nights,
-          packageId: packageDetails.packageId,
+          packageId: packageDetails.packageId || packageDetails._id,
           packageName: packageDetails.title,
           startDate: reservation.checkInDate,
           endDate: reservation.checkOutDate,
           nights
         });
-      } else {
-        // Fallback if package not found
-        console.warn(`Package not found for ID: ${reservation.packageId}`);
       }
     } catch (error) {
       console.error('Error fetching package details:', error);
@@ -313,14 +302,22 @@ InvoiceSchema.statics.createFromReservation = async function(reservationId) {
             addonId: addon._id.toString(),
             addonName: addon.name
           });
-        } else {
-          // Fallback if addon not found
-          console.warn(`Add-on not found for ID: ${addonId}`);
         }
       }
     } catch (error) {
       console.error('Error fetching add-on details:', error);
     }
+  }
+  
+  // If no items were added, create a default empty item
+  if (items.length === 0) {
+    items.push({
+      type: 'other',
+      description: 'Accommodation',
+      quantity: 1,
+      rate: 0,
+      amount: 0
+    });
   }
   
   // Create the invoice
@@ -345,7 +342,6 @@ InvoiceSchema.statics.createFromReservation = async function(reservationId) {
     status: 'draft'
   });
 };
-
 const Invoice = model('Invoice', InvoiceSchema);
 
 export default Invoice;

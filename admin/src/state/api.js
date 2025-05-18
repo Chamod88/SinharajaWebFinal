@@ -1,3 +1,4 @@
+
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
 // Create a customized fetch base query with auth token
@@ -377,6 +378,7 @@ export const api = createApi({
     }),
 });
 
+// Export the auto-generated hooks
 export const {
     useGetReservationsQuery,
     useGetReservationQuery,
@@ -391,11 +393,15 @@ export const {
     useUnblockDatesMutation,
     useGetPackagesQuery,
     useGetPackageQuery,
+    useLazyGetPackageQuery, // Add this export for lazy package query
     useCreatePackageMutation,
     useUpdatePackageMutation,
     useDeletePackageMutation,
     useTogglePackageStatusMutation,
     useGetAddOnsQuery,
+    useLazyGetAddOnsQuery, // Add this export for lazy add-ons query
+    useGetAddOnQuery,
+    useLazyGetAddOnQuery, // Add this export for lazy add-on query
     useCreateAddOnMutation,
     useUpdateAddOnMutation,
     useDeleteAddOnMutation,

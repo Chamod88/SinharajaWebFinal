@@ -1,5 +1,3 @@
-// src/scenes/invoice/utils/invoiceHelpers.js
-
 /**
  * Format currency with LKR 
  * @param {number} amount - The amount to format
@@ -66,4 +64,60 @@ export const getAddonDetails = (addonId) => {
   };
 
   return addons[addonId];
+};
+
+/**
+ * Fetch package details from API
+ * @param {Function} getPackageQuery - RTK Query hook to get package details
+ * @param {string} packageId - The package ID to fetch
+ * @returns {Promise<Object>} The package details with name and price
+ */
+export const fetchPackageDetails = async (getPackageQuery, packageId) => {
+  if (!packageId) return { name: "", price: 0 };
+  
+  try {
+    const result = await getPackageQuery(packageId).unwrap();
+    if (result && result.data) {
+      return {
+        name: result.data.title,
+        price: result.data.price,
+      };
+    }
+  } catch (error) {
+    console.error(`Error fetching package ${packageId}:`, error);
+  }
+  
+  // Fallback to local data if API call fails
+  return getPackageDetails(packageId);
+};
+
+/**
+ * Fetch add-on details from API
+ * @param {Function} getAddOnsQuery - RTK Query hook to get add-ons
+ * @param {string} addonId - The add-on ID to fetch
+ * @returns {Promise<Object|null>} The add-on details with name and price, or null if not found
+ */
+export const fetchAddonDetails = async (getAddOnsQuery, addonId) => {
+  if (!addonId) return null;
+  
+  try {
+    const result = await getAddOnsQuery().unwrap();
+    if (result && result.data) {
+      const addon = result.data.find(addon => 
+        addon._id === addonId || addon.name === addonId
+      );
+      
+      if (addon) {
+        return {
+          name: addon.name,
+          price: addon.price,
+        };
+      }
+    }
+  } catch (error) {
+    console.error(`Error fetching add-on ${addonId}:`, error);
+  }
+  
+  // Fallback to local data if API call fails
+  return getAddonDetails(addonId);
 };
