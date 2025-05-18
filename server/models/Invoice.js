@@ -1,5 +1,6 @@
-// models/Invoice.js
 import mongoose from 'mongoose';
+import Package from './Package.js';
+import AddOn from './AddOn.js';
 const { Schema, model } = mongoose;
 
 const InvoiceItemSchema = new Schema({
@@ -240,13 +241,12 @@ InvoiceSchema.statics.createFromReservation = async function(reservationId) {
   // Create invoice items array
   const items = [];
   
-  // Add accommodation
   items.push({
     type: 'accommodation',
-    description: `Villa Stay (${nights} nights)`,
+    description: `Dome Villa Stay (${nights} nights)`,
     quantity: nights,
-    rate: 150, // Base rate - should come from your pricing model
-    amount: 150 * nights,
+    rate: accommodationRate,
+    amount: accommodationRate * nights,
     startDate: reservation.checkInDate,
     endDate: reservation.checkOutDate,
     nights
@@ -254,55 +254,73 @@ InvoiceSchema.statics.createFromReservation = async function(reservationId) {
   
   // Add package if selected
   if (reservation.packageId) {
-    // You'd normally fetch this from your packages collection
-    const packageDetails = {
-      basic: { name: 'Basic Package', price: 0 },
-      breakfast: { name: 'Breakfast Included', price: 25 },
-      halfboard: { name: 'Half Board', price: 50 },
-      fullboard: { name: 'Full Board', price: 75 },
-      allInclusive: { name: 'All Inclusive', price: 100 }
-    };
-    
-    const selectedPackage = packageDetails[reservation.packageId] || packageDetails.basic;
-    
-    items.push({
-      type: 'package',
-      description: `${selectedPackage.name} (${nights} nights)`,
-      quantity: nights,
-      rate: selectedPackage.price,
-      amount: selectedPackage.price * nights,
-      packageId: reservation.packageId,
-      packageName: selectedPackage.name,
-      startDate: reservation.checkInDate,
-      endDate: reservation.checkOutDate,
-      nights
-    });
+    try {
+      // Fetch the actual package from the database
+      const packageDetails = await Package.findOne({ 
+        $or: [
+          { _id: reservation.packageId },
+          { packageId: reservation.packageId }
+        ]
+      });
+      
+      if (packageDetails) {
+        items.push({
+          type: 'package',
+          description: `${packageDetails.title} (${nights} nights)`,
+          quantity: nights,
+          rate: packageDetails.price,
+          amount: packageDetails.price * nights,
+          packageId: packageDetails.packageId,
+          packageName: packageDetails.title,
+          startDate: reservation.checkInDate,
+          endDate: reservation.checkOutDate,
+          nights
+        });
+      } else {
+        // Fallback if package not found
+        console.warn(`Package not found for ID: ${reservation.packageId}`);
+      }
+    } catch (error) {
+      console.error('Error fetching package details:', error);
+    }
   }
   
   // Add add-ons if selected
   if (reservation.addOns && reservation.addOns.length > 0) {
-    // You'd normally fetch this from your add-ons collection
-    const addonDetails = {
-      airport: { name: 'Airport Transfer', price: 30 },
-      champagne: { name: 'Welcome Champagne', price: 40 },
-      spa: { name: 'Spa Treatment', price: 90 },
-      tour: { name: 'City Tour', price: 50 }
-    };
-    
-    reservation.addOns.forEach(addonId => {
-      const addon = addonDetails[addonId];
-      if (addon) {
-        items.push({
-          type: 'addon',
-          description: addon.name,
-          quantity: 1,
-          rate: addon.price,
-          amount: addon.price,
-          addonId,
-          addonName: addon.name
-        });
+    try {
+      // Fetch all addons in one query
+      const addons = await AddOn.find({
+        name: { $in: reservation.addOns }
+      });
+      
+      // Create a map for quick lookup
+      const addonMap = new Map();
+      addons.forEach(addon => {
+        addonMap.set(addon.name, addon);
+      });
+      
+      // Add each addon to the invoice
+      for (const addonId of reservation.addOns) {
+        const addon = addonMap.get(addonId);
+        
+        if (addon) {
+          items.push({
+            type: 'addon',
+            description: addon.name,
+            quantity: 1,
+            rate: addon.price,
+            amount: addon.price,
+            addonId: addon._id.toString(),
+            addonName: addon.name
+          });
+        } else {
+          // Fallback if addon not found
+          console.warn(`Add-on not found for ID: ${addonId}`);
+        }
       }
-    });
+    } catch (error) {
+      console.error('Error fetching add-on details:', error);
+    }
   }
   
   // Create the invoice
@@ -321,7 +339,7 @@ InvoiceSchema.statics.createFromReservation = async function(reservationId) {
     adults: reservation.adults,
     children: reservation.children || 0,
     packageId: reservation.packageId,
-    packageName: reservation.packageId ? (packageDetails[reservation.packageId]?.name || 'Basic Package') : 'Basic Package',
+    packageName: reservation.packageName,
     items,
     subtotal: items.reduce((total, item) => total + item.amount, 0),
     status: 'draft'
