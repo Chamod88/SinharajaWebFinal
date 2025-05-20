@@ -17,7 +17,7 @@ const __dirname = path.dirname(__filename);
 export const generate = async (doc, invoice) => {
     // Set up colors
     const primaryColor = "#8a5a44"; // warm brown
-    const secondaryColor = "#e8b796"; // light terracotta
+    const secondaryColor = "#ffe3a3"; // light terracotta
     const textColor = "#333333"; // dark gray
     const lightGray = "#f5f5f5"; // background gray
 
@@ -43,7 +43,7 @@ export const generate = async (doc, invoice) => {
     doc.fontSize(16)
         .font("Helvetica")
         .fillColor(secondaryColor)
-        .text("DOME VILLA SINHARAJA", margin, 110);
+        .text("Sinharaja Geo Dome", margin, 110);
 
     // Company details in header
     doc.fontSize(10)
@@ -53,7 +53,7 @@ export const generate = async (doc, invoice) => {
         .text("+94 772266557", margin, 160);
 
     // Add logo in top right
-    const logoPath = path.join(__dirname, "../../public/images/logo.png");
+    const logoPath = path.join(__dirname, "../../public/images/new-logo.PNG");
     if (fs.existsSync(logoPath)) {
         doc.image(logoPath, pageWidth - margin - 100, 50, { width: 100 });
     }
@@ -88,21 +88,18 @@ export const generate = async (doc, invoice) => {
         .fillColor(textColor)
         .font("Helvetica-Bold")
         .text("• Email:", margin, detailsY)
-        .text("• Reservation:", margin, detailsY + 15)
-
+        .text("• Reservation:", margin, detailsY + 15);
 
     doc.font("Helvetica")
         .text(invoice.customerEmail, margin + 80, detailsY)
-        .text(invoice.reservationNumber || "N/A", margin + 80, detailsY + 15)
-
+        .text(invoice.reservationNumber || "N/A", margin + 80, detailsY + 15);
 
     // Right column - check-in/out details
     const rightColX = margin + colWidth + 50;
 
     doc.font("Helvetica-Bold")
         .text("• Arrival Date:", rightColX, detailsY)
-        .text("• Departure Date:", rightColX, detailsY + 15)
-
+        .text("• Departure Date:", rightColX, detailsY + 15);
 
     doc.font("Helvetica")
         .text(
@@ -118,7 +115,7 @@ export const generate = async (doc, invoice) => {
                 : "N/A",
             rightColX + 100,
             detailsY + 15
-        )
+        );
 
     // Divider line
     doc.moveTo(margin, detailsY + 70)
@@ -274,14 +271,14 @@ export const generate = async (doc, invoice) => {
     }
 
     // Calculate a safe position for the footer to avoid page overflow
-    const safeFooterY = Math.min(pageHeight - 80, yPos + 150);
+    const safeFooterY = Math.min(pageHeight - 85);
 
     // Create a colored band for the message
     doc.rect(0, safeFooterY, pageWidth, 50).fill(secondaryColor);
 
     doc.fontSize(14)
         .font("Helvetica-Bold")
-        .fillColor("white")
+       .fillColor(textColor)
         .text("WE HOPE YOU HAD A GREAT STAY!", margin, safeFooterY + 10, {
             width: contentWidth,
             align: "center",
@@ -294,7 +291,7 @@ export const generate = async (doc, invoice) => {
         .text(
             "Thank you for choosing Dome Villa Sinharaja for your stay. We look forward to welcoming you again!",
             margin,
-            safeFooterY + 27,
+            safeFooterY + 25,
             { width: contentWidth, align: "center" }
         );
 };
