@@ -109,8 +109,8 @@ UserSchema.statics.createDefaultAdmin = async function () {
       // Create default admin
       await this.create({
         name: "Admin",
-        email: process.env.DEFAULT_ADMIN_EMAIL || "admin@example.com",
-        password: process.env.DEFAULT_ADMIN_PASSWORD || "Password123!",
+        email: process.env.DEFAULT_ADMIN_EMAIL ,
+        password: process.env.DEFAULT_ADMIN_PASSWORD,
         role: "admin",
       });
       console.log("Default admin user created");
